@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Analyse de mes parties</title>
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Mes parties"><meta name="theme-color" content="#33263d"><link rel="apple-touch-icon" href="icon.png">
+<!-- Contient Stockfish.js 18 (GPLv3, https://github.com/nmrugg/stockfish.js), chess.js (BSD-2), pièces Cburnett (GPLv2+), ouvertures lichess-org/chess-openings (CC0). -->
+<style>
+:root{color-scheme:dark;--bg:#241a2b;--pan:#33263d;--pan2:#43334f;--ink:#f8f1f7;--dim:#c3b2cb;--acc:#ff7a5c;--l:#eadff0;--d:#8d6fa8}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Avenir Next",Avenir,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit;border:0;border-radius:8px;background:var(--pan2);min-height:44px;padding:0 14px}
+button{cursor:pointer;font-weight:600}button:hover{filter:brightness(1.15)}button.go{background:var(--acc);color:#2a1010}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+header{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:12px 16px;background:var(--pan)}
+h1{font-size:22px;line-height:1.1;margin:0;flex:1 1 180px}form{display:flex;gap:8px;flex:0 1 330px}form input{flex:1}
+#status{padding:8px 16px;color:var(--dim);font-size:14px;min-height:37px}#status.err{color:#ffb4a3}
+main{display:grid;gap:18px;padding:0 16px 32px;max-width:1500px;margin:auto;grid-template-columns:minmax(0,1fr)}
+@media(min-width:680px){main{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}#games{grid-column:1/-1}}
+@media(min-width:1120px){main{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) 270px}#games{grid-column:auto}}
+.pl{display:flex;justify-content:space-between;gap:8px;padding:6px 0 6px 30px;font-weight:600}.pl span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pl b{font-size:18px}
+.bw{display:grid;grid-template-columns:22px minmax(0,1fr);gap:8px}
+#bar{background:#1a1220;border-radius:4px;position:relative;overflow:hidden}#bar i{position:absolute;left:0;right:0;background:#fff;transition:height .25s}
+#bar b{position:absolute;left:0;right:0;text-align:center;font-size:9px;letter-spacing:-.4px;z-index:1;color:#fff;mix-blend-mode:difference}
+#board{position:relative;aspect-ratio:1;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));border-radius:4px;overflow:hidden;user-select:none}
+.sq{position:relative;background:var(--l);padding:0;border-radius:0;min-height:0;display:block;cursor:default}.sq.k{background:var(--d)}.sq:hover{filter:none}
+.sq.hl{box-shadow:inset 0 0 0 99px var(--c,#ffd34e88)}.sq.sel{box-shadow:inset 0 0 0 4px var(--acc)}
+.sq img{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.sq em{position:absolute;right:2px;top:2px;z-index:3}
+.sq small{position:absolute;left:3px;bottom:0;font-size:11px;font-weight:700;color:#59406e}.sq.k small{color:#fff}
+#board svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+em{font-style:normal;display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--c);color:#fff;font-size:12px;font-weight:800;line-height:1;flex:none}
+.nav{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:10px 0 0 30px}.nav button{padding:0;font-size:18px}
+.card{background:var(--pan);border-radius:10px;padding:14px;margin-bottom:12px}
+#prog{height:6px;background:var(--pan2);border-radius:3px;overflow:hidden;margin-top:8px}#prog i{display:block;height:100%;background:var(--acc)}
+#coach h2{font-size:19px;line-height:1.25;margin:0 0 6px;display:flex;gap:8px;align-items:center}#coach p{margin:0 0 8px}#coach .pv{color:var(--dim);font-size:14px}
+.acc{display:grid;grid-template-columns:1fr 1fr;gap:10px;text-align:center}.acc b{display:block;font-size:34px;line-height:1.1}.acc span{color:var(--dim);font-size:14px;overflow-wrap:anywhere}
+#graph{display:block;width:100%;height:90px;background:#1a1220;border-radius:6px;cursor:pointer;margin-top:12px}
+table{width:100%;border-collapse:collapse;font-size:15px;margin-top:8px}td{padding:3px 4px;text-align:center}td:nth-child(2){text-align:left}td em{vertical-align:middle;margin-right:8px}
+#moves{display:grid;grid-template-columns:36px 1fr 1fr;max-height:300px;overflow:auto;align-items:center}
+#moves span{color:var(--dim);font-size:14px}#moves button{background:none;min-height:36px;padding:0 6px;display:flex;gap:6px;align-items:center}#moves button.on{background:var(--pan2)}#moves em{width:18px;height:18px;font-size:10px}
+#games h2{font-size:18px;margin:4px 0 8px}#list{display:grid;gap:6px;grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+#list button{text-align:left;padding:8px 10px;background:var(--pan);font-weight:400;line-height:1.35;border:2px solid transparent}#list button.on{border-color:var(--acc)}#list b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#list small{color:var(--dim);font-size:13px}
+.opt{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px;font-size:14px}
+textarea{width:100%;min-height:90px;background:var(--pan2);color:var(--ink);border:0;border-radius:8px;padding:10px;font:14px/1.4 monospace}summary{cursor:pointer;padding:10px 0}
+[hidden]{display:none!important}@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<header><h1>Analyse de mes parties</h1><form id="f"><input id="user" placeholder="Ton pseudo Chess.com" aria-label="Pseudo Chess.com" autocomplete="off" autocapitalize="none" spellcheck="false"><button class="go">Charger</button></form></header>
+<div id="status" role="status">Entre ton pseudo une seule fois : tes parties seront ensuite récupérées et analysées toutes seules.</div>
+<main>
+<section><div class="pl" id="top"></div><div class="bw"><div id="bar"><b></b><i></i></div><div id="board"></div></div><div class="pl" id="bot"></div>
+<div class="nav"><button data-n="first" aria-label="Début">⏮</button><button data-n="prev" aria-label="Coup précédent">◀</button><button data-n="play" aria-label="Lecture">⏯</button><button data-n="next" aria-label="Coup suivant">▶</button><button data-n="last" aria-label="Fin">⏭</button><button data-n="flip" aria-label="Retourner l'échiquier">⇅</button></div></section>
+<section><div class="card" id="coach"></div><div class="card" id="sum"><div class="acc" id="acc"></div><svg id="graph" role="img" aria-label="Évolution de l'avantage"></svg><div id="prog"><i></i></div><table id="counts"></table></div><div class="card"><div id="moves"></div></div></section>
+<section id="games"><h2>Parties récentes</h2><div id="list"></div>
+<div class="opt"><label for="lvl">Analyse</label><select id="lvl"><option value="10">Rapide</option><option value="14">Normale</option><option value="18">Profonde</option></select><button id="refresh">Actualiser</button></div>
+<details><summary>Analyser une partie collée (PGN)</summary><textarea id="pgn" aria-label="PGN"></textarea><button id="paste">Analyser</button></details></section>
+</main>
+<script type="text/plain" id="sfjs">/*ENGINE*/</script>
+<script type="text/plain" id="sfwasm">/*WASM*/</script>
+<script>const Chess=(()=>{const exports={};/*CHESS*/
+;return exports.Chess})();
+const PIECES=/*PIECES*/;const BOOK=/*BOOK*/;</script>
+<script>/*APP*/</script>
+</body></html>
