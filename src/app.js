@@ -1,10 +1,19 @@
 {
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}}};
-const CL={brilliant:['Brillant','!!','#19b5b0'],great:['Très bon coup','!','#0a7aff'],best:['Meilleur coup','★','#2fa84f'],excellent:['Excellent','✓','#5cb56e'],good:['Bon','•','#8aa58f'],book:['Théorie','≡','#a2845e'],forced:['Forcé','→','#8e8e93'],inaccuracy:['Imprécision','?!','#e0a100'],miss:['Occasion manquée','✕','#ef4f78'],mistake:['Erreur','?','#f07f13'],blunder:['Gaffe','??','#e5342b']};
+const CL={brilliant:['Brillant','!!','#12b3b8'],great:['Très bon coup','!','#3f7fe0'],best:['Meilleur coup','★','#2fa84f'],excellent:['Excellent','','#4fae63'],good:['Bon','','#7fa886'],book:['Théorie','','#a27d56'],forced:['Forcé','','#8e8e98'],inaccuracy:['Imprécision','?!','#eeb01c'],miss:['Occasion manquée','','#f0647a'],mistake:['Erreur','?','#f28a2e'],blunder:['Gaffe','??','#e23b36']};
 const BAD=['inaccuracy','miss','mistake','blunder'],VAL={p:1,n:3,b:3,r:5,q:9,k:99};
 const NOM={p:'pion',n:'cavalier',b:'fou',r:'tour',q:'dame',k:'roi'};
-const badge=c=>`<em style="--c:${CL[c][2]}">${CL[c][1]}</em>`;
+/* Icônes dessinées, 24 x 24, en blanc sur la couleur de la note */
+const bang=x=>`<path d="M${x-1.9} 6.900a1.900 1.900 0 0 1 3.800 0l-.75 6.500a1.150 1.150 0 0 1-2.300 0z"/><circle cx="${x}" cy="17.300" r="1.700"/>`;
+const ask=x=>`<path class="s" stroke-width="2.300" d="M${x-2.500} 8.500a2.600 2.600 0 1 1 4 2.200c-1 .7-1.500 1.200-1.500 2.500"/><circle cx="${x}" cy="17.300" r="1.600"/>`;
+const GLYPH={brilliant:bang(9)+bang(15),great:bang(12),best:'<path stroke="#fff" stroke-width="1.200" stroke-linejoin="round" d="M12 5.300l2.050 4.250 4.650.62-3.400 3.250.85 4.630L12 15.800l-4.150 2.250.85-4.630-3.400-3.250 4.650-.62z"/>',
+excellent:'<rect x="5.600" y="10.800" width="2.900" height="7.200" rx="1"/><path d="M9.700 11.300l2.500-5.200c.4-.9 2.300-.6 2.300 1.100v2.700h2.700c1.100 0 1.900 1 1.700 2.100l-.9 4.500c-.2.900-.9 1.500-1.800 1.500H9.700z"/>',
+good:'<path class="s" stroke-width="2.700" d="M7.300 12.500l3.300 3.300 6.300-7.200"/>',
+book:'<path d="M11.400 8.300C9.900 7.200 7.900 6.900 6 7a.8.8 0 0 0-.8.8v7.600c0 .5.4.8.8.8 1.900-.1 3.900.2 5.400 1.300zM12.600 8.300C14.100 7.200 16.100 6.900 18 7a.8.8 0 0 1 .8.8v7.600c0 .5-.4.8-.8.8-1.900-.1-3.900.2-5.400 1.300z"/>',
+forced:'<path class="s" stroke-width="2.500" d="M6.800 12h9.800M12.800 7.800L17 12l-4.200 4.200"/>',inaccuracy:ask(8.700)+bang(15.600),miss:'<path class="s" stroke-width="2.700" d="M8.300 8.300l7.400 7.400M15.700 8.300l-7.400 7.400"/>',mistake:ask(12),blunder:ask(7.600)+ask(16.200)};
+document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'+Object.keys(GLYPH).map(k=>`<symbol id="i-${k}" viewBox="0 0 24 24">${GLYPH[k]}</symbol>`).join('')+'</defs></svg>');
+const badge=c=>`<em style="--c:${CL[c][2]}"><svg aria-hidden="true"><use href="#i-${c}"/></svg></em>`;
 const fr=s=>s.replace(/[KQRBN]/g,c=>({K:'R',Q:'D',R:'T',B:'F',N:'C'})[c]);
 const key=f=>f.split(' ').slice(0,4).join(' ');
 const toUci=m=>m.from+m.to+(m.promotion||'');
@@ -85,12 +94,20 @@ const turn=f=>f.split(' ')[1];
 /* chances de gain des Blancs, 0 à 1 */
 function win(l,t){let p;if(l.mate!==undefined)p=l.mate>0?1:0;else p=1/(1+Math.exp(-0.00368208*l.cp));return t==='w'?p:1-p}
 function evalText(l,t){const s=t==='w'?1:-1;if(l.mate!==undefined)return l.mate===0?(t==='w'?'0-1':'1-0'):(l.mate*s>0?'+':'-')+'M'+Math.abs(l.mate);const v=l.cp*s/100;return(v>0?'+':'')+v.toFixed(1)}
+/* Gain net du camp au trait s'il prend sur la case sq, échanges compris */
+function exchange(fen,sq){
+  const c=new Chess(fen),v=c.get(sq);if(!v||v.color===c.turn())return 0;
+  const x=c.moves({verbose:true}).filter(m=>m.to===sq&&m.captured).sort((a,b)=>VAL[a.piece]-VAL[b.piece])[0];
+  return x?Math.max(0,VAL[v.type]-exchange(x.after,sq)):0;
+}
+/* Sacrifice : la pièce jouée, ou une autre laissée en prise, coûte au moins 2 points de matériel net.
+   Renvoie 'joue', 'laisse' ou null. */
 function sacrifice(m,after){
-  if('pk'.includes(m.piece)||m.promotion)return false;
-  const gain=VAL[m.captured]||0;if(VAL[m.piece]-gain<2)return false;
-  const c=new Chess(after),caps=c.moves({verbose:true}).filter(x=>x.to===m.to&&x.captured);if(!caps.length)return false;
-  return caps.some(x=>{if(VAL[x.piece]<VAL[m.piece]&&VAL[m.piece]-gain-VAL[x.piece]>=2)return true;
-    const d=new Chess(x.after);return!d.moves({verbose:true}).some(y=>y.to===m.to&&y.captured)});
+  if(m.promotion)return null;const gain=VAL[m.captured]||0,c=new Chess(after);
+  if(c.isGameOver())return null;
+  if(!'pk'.includes(m.piece)&&exchange(after,m.to)-gain>=2)return'joue';
+  for(const q of c.board().flat())if(q&&q.color===m.color&&!'pk'.includes(q.type)&&q.square!==m.to&&exchange(after,q.square)-gain>=2)return'laisse';
+  return null;
 }
 /* Une position vaut au moins ce que donne le coup joué ensuite : corrige les gains que le moteur n'a vus qu'un coup plus tard.
    V : chances des Blancs. S : position dont vient l'évaluation. */
@@ -117,15 +134,15 @@ function analyse(g){
     const m=g.moves[i],w=m.color==='w',me=x=>w?x:1-x,u=toUci(m);
     const before=me(g.V[i]),after=me(g.V[i+1]),isBest=A[0].pv[0]===u;
     const loss=isBest?0:Math.max(0,before-after),second=A[1]?me(win(A[1],m.color)):null;
-    const prev=mv[i-1],recap=i&&g.moves[i-1].captured&&g.moves[i-1].to===m.to;let c;
+    const prev=mv[i-1],recap=i&&g.moves[i-1].captured&&g.moves[i-1].to===m.to;let c,sac=null;
     if(g.bk[i+1])c='book';
     else if(!A[1]&&isBest)c='forced';
-    else if(loss<=.02&&after>=.5&&(second===null||second<.95)&&sacrifice(m,g.fens[i+1]))c='brilliant';
+    else if(loss<=.02&&after>=.45&&(second===null||second<.97)&&(sac=sacrifice(m,g.fens[i+1]))&&(sac==='joue'||isBest))c='brilliant';
     else if(isBest)c=second!==null&&before-second>=.15&&!recap?'great':'best';
     else if(loss<=.02)c='excellent';else if(loss<=.05)c='good';
     else if(loss>.1&&prev&&prev.loss>.1&&after>=.4)c='miss';
     else c=loss<=.1?'inaccuracy':loss<=.2?'mistake':'blunder';
-    mv.push({c,loss,before,after});
+    mv.push({c,loss,before,after,sac});
   }
   return g.an=mv;
 }
@@ -249,7 +266,7 @@ function drawCoach(){
           if(M>0)h+=`<p>Ce coup permet un mat en ${M}, qui commence par ${esc(rep[0])}.</p>`;
           else h+=`<p>La réponse la plus forte est ${esc(rep[0])}${r?`, qui prend ${r.type==='q'||r.type==='r'?'la':'le'} ${NOM[r.type]}`:''}.</p>`;
         }
-        if(a.c==='brilliant')h+='<p>Un sacrifice qui tient la route.</p>';
+        if(a.c==='brilliant')h+=`<p>${a.sac==='joue'?(m.color===mine(g)?'Tu offres':'Ton adversaire offre')+' cette pièce':(m.color===mine(g)?'Tu laisses':'Ton adversaire laisse')+' une pièce en prise'}, et le moteur confirme que ce sacrifice est bon.</p>`;
         if(a.c==='great')h+='<p>Le seul coup vraiment bon ici : le suivant était nettement moins bon.</p>';
         if(!isBest&&a.loss>.005&&best.length)h+=`<p>Le meilleur coup était <b>${esc(best[0])}</b>${A[0].mate>0?`, avec mat en ${A[0].mate}`:''}.</p><p class="pv">Suite : ${esc(best.join(' '))}</p>`;
         if(!ex&&BAD.includes(a.c)&&m.color===mine(g))h+='<button class="go" id="redo">Rejouer ce coup</button> ';
