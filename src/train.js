@@ -46,7 +46,7 @@ function profile(){
   const G=games.filter(g=>g.end&&done(g)&&g.moves.length>=10),W={};let q=0,all=0,tw=0;
   G.forEach((g,n)=>{const w=.94**n;tw+=w;for(const e of diagnose(g)){const x=W[e.k]??={k:e.k,s:0,n:0,E:[],rec:0,old:0};x.s+=e.loss*w;x.n++;x.E.push(e);n<G.length/2?x.rec+=e.loss:x.old+=e.loss;all++;if(e.quick)q++}});
   const half=Math.ceil(G.length/2),L=Object.values(W).map(x=>({...x,s:x.s/tw*100,rec:x.rec/half*100,old:x.old/Math.max(1,G.length-half)*100})).sort((a,b)=>b.s-a.s),real=L.filter(x=>x.n>1);
-  const op={};for(const g of G){const c=mine(g),i=Math.min(20,g.fens.length-1),n=g.opening.split(':')[0];if(!n)continue;const x=op[n+c]??={n,c,v:0,k:0};x.v+=c==='w'?g.V?.[i]??(analyse(g),g.V[i]):1-(g.V?.[i]??(analyse(g),g.V[i]));x.k++}
+  const op={};for(const g of G){const c=mine(g),i=Math.min(20,g.fens.length-1),n=g.opening.split(' : ')[0];if(!n)continue;const x=op[n+c]??={n,c,v:0,k:0};x.v+=c==='w'?g.V?.[i]??(analyse(g),g.V[i]):1-(g.V?.[i]??(analyse(g),g.V[i]));x.k++}
   const bad=Object.values(op).filter(x=>x.k>=3&&x.v/x.k<.46).sort((a,b)=>a.v/a.k-b.v/b.k)[0];
   memo={sig,P:{G,L:real.length?real:L,q,all,bad}};return memo.P;
 }
@@ -153,9 +153,9 @@ function freeBody(x){
   }else F.more='';
   if(F.best)t=`${meTurn?'Le plus fort ici':'Sa meilleure défense'} : <b>${esc(F.best.s.san)}</b>. ${esc(F.best.s.text)}`;
   const w=s?.w,V=F.log.length&&!F.busy?verdict(F.base,F.log.slice(0,F.i+1),x.me).replace('Résultat :','Depuis le début :'):'';
-  return[{c,t:esc(h),b:`<p>${t}</p>${over?'<p><b>La partie est finie.</b></p>':''}`,pill:w!==undefined?pct(w):''},
+  return[{c,t:fig(h),b:`<p>${t}</p>${over?'<p><b>La partie est finie.</b></p>':''}`,pill:w!==undefined?pct(w):''},
 `${F.more}${w!==undefined?`<div class="tp"><i style="width:${Math.round(100*w)}%"></i></div><p class="pv">Tes chances de gain : ${pct(w)}. ${over?'':esc(V)}</p>`:''}${u&&!F.busy&&!over?`<p><b>${meTurn?'À toi : continue ton idée.':'Joue la suite pour l’adversaire.'}</b></p>`:''}
-${F.log.length>1?`<h3>Ta variante</h3><div class="steps">${F.log.map((z,i)=>`<button data-t="fstep" data-i="${i}" class="${i===F.i?'on':''}${z.mine?'':' op'}" ${F.busy?'disabled':''}><b>${z.no} ${esc(z.san)}</b><span>${esc(z.text)}</span></button>`).join('')}</div><p class="pv">Touche un coup pour y revenir et essayer autre chose à partir de là.</p>`:''}`.trim(),
+${F.log.length>1?`<h3>Ta variante</h3><div class="steps">${F.log.map((z,i)=>`<button data-t="fstep" data-i="${i}" class="${i===F.i?'on':''}${z.mine?'':' op'}" ${F.busy?'disabled':''}><b>${z.no} ${fig(z.san)}</b><span>${esc(z.text)}</span></button>`).join('')}</div><p class="pv">Touche un coup pour y revenir et essayer autre chose à partir de là.</p>`:''}`.trim(),
 [['undo','Annuler','undo',{off:F.busy||F.i<0}],['best','Meilleur','best',{off:F.busy||!!F.best||over||(!x.done&&f===x.base)}],['back',x.done?'Leçon':'Exercice','',{go:1}]]];
 }
 /* Ce qui justifie la solution : la menace à parer, la menace créée, et l'échec des autres coups tentants */
@@ -220,14 +220,14 @@ function drawEx(){
   }else if(x.done){
     const last=T.k===T.list.length-1,{V,key}=x.txt,W=x.more||{alts:[]};
     const s0=x.steps.find(s=>s.mine);
-    o={c:x.ok?'best':x.tries?'miss':'good',t:x.ok?'Correct !':x.tries?`Il fallait jouer ${esc(s0.san)}`:'Trouvé avec un indice',b:`<p>${esc(s0.pick.length?(/^c’est/.test(s0.pick[0])?s0.san+' : ':s0.san+' ')+s0.pick[0]+'.':s0.text)}${V?` <b>${esc(V)}</b>`:''}</p>`,pill:rate};
+    o={c:x.ok?'best':x.tries?'miss':'good',t:x.ok?'Correct !':x.tries?`Il fallait jouer ${fig(s0.san)}`:'Trouvé avec un indice',b:`<p>${esc(s0.pick.length?(/^c’est/.test(s0.pick[0])?s0.san+' : ':s0.san+' ')+s0.pick[0]+'.':s0.text)}${V?` <b>${esc(V)}</b>`:''}</p>`,pill:rate};
     acts=[['prev','Avant','prev',{off:x.view<0}],['fwd','Après','next',{off:x.view>=x.steps.length-1}],['free','Tester','test'],['next',last?'Résultat':'Suivant','',{go:1}]];
-    body=`${W.danger?`<h3>Le problème à régler</h3><p>${esc(W.danger)}</p>`:''}<h3>Pourquoi ça marche</h3><div class="steps">${x.steps.map((s,i)=>`<button data-t="step" data-i="${i}" class="${i===x.view?'on':''}${s.mine?'':' op'}"><b>${s.no} ${esc(s.san)}</b><span>${esc(s.text)}</span></button>`).join('')}</div>
+    body=`${W.danger?`<h3>Le problème à régler</h3><p>${esc(W.danger)}</p>`:''}<h3>Pourquoi ça marche</h3><div class="steps">${x.steps.map((s,i)=>`<button data-t="step" data-i="${i}" class="${i===x.view?'on':''}${s.mine?'':' op'}"><b>${s.no} ${fig(s.san)}</b><span>${esc(s.text)}</span></button>`).join('')}</div>
 ${W.threat?`<h3>Ce que ce coup prépare</h3><p>${esc(W.threat)}</p>`:''}
-${W.alts.length?`<h3>Pourquoi pas un autre coup ?</h3><div class="steps alts">${W.alts.map((a,i)=>`<button data-t="alt" data-i="${i}"><b>${esc(a.san)}</b><span>${a.tag?`<small>${a.tag}</small>`:''}${a.t?esc(a.t):'Je regarde…'}<i>Le jouer pour voir</i></span></button>`).join('')}</div>`:''}
+${W.alts.length?`<h3>Pourquoi pas un autre coup ?</h3><div class="steps alts">${W.alts.map((a,i)=>`<button data-t="alt" data-i="${i}"><b>${fig(a.san)}</b><span>${a.tag?`<small>${a.tag}</small>`:''}${a.t?esc(a.t):'Je regarde…'}<i>Le jouer pour voir</i></span></button>`).join('')}</div>`:''}
 <h3>À repérer la prochaine fois</h3><p>${LESSON[key]||'Quand aucune capture ni menace ne saute aux yeux, cherche ta pièce la moins utile et améliore-la.'}</p>
 <div class="acts"><a class="btn alt2" data-t="askex" href="https://claude.ai/new" target="_blank" rel="noopener">Demander au prof</a>${x.type==='own'?'<button data-t="see">Revoir la partie</button>':''}</div>`;
-  }else if(x.fail){o={c:'miss',t:`Pas ${esc(x.fail.san)}`,b:`<p>${esc(x.fail.why)}</p>`,pill:rate};
+  }else if(x.fail){o={c:'miss',t:`Pas ${fig(x.fail.san)}`,b:`<p>${esc(x.fail.why)}</p>`,pill:rate};
     acts=[['sol','Solution','sol'],['hint','Indice','hint'],['cont','Continuer','next'],['retry','Réessayer','',{go:1}]];
   }else{o={t:x.msg&&x.step?'Bien joué, continue':head,b:`<p>${x.msg?esc(x.msg):intro}</p>`,pill:rate};
     acts=[['sol','Solution','sol',{off:x.wait}],['free','Tester','test',{off:x.wait}],['hint',x.hint?'Autre indice':'Indice','',{go:1,off:x.wait||x.hint>2}]]}

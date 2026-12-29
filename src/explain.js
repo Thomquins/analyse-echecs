@@ -55,7 +55,7 @@ function facts(fen,u){
   if(m.piece==='p'&&lose===1&&!m.captured)for(const v of c.attackers(sq,op).filter(z=>c.get(z).type==='p').flatMap(z=>c.moves({square:z,verbose:true})))if(v.to===sq){const d=new Chess(v.after),o=d.board().flat().find(q=>q&&q.type==='p'&&q.color===me&&(me==='w'?+q.square[1]>=3:+q.square[1]<=6)&&passed(d,q.square,me)&&!passed(c0,q.square,me));if(o){add('percee',`offre un pion pour écarter celui de l’adversaire : s’il le prend, ton pion en ${o.square} n’a plus aucun pion devant lui et file vers la dame`);break}}
   const no=+fen.split(' ')[5],few=fen.split(' ')[0].replace(/[^qrbnQRBN]/g,'').length;
   if(!F.length){
-    if('nb'.includes(m.piece)&&m.from[1]===(me==='w'?'1':'8')&&no<=15)add('developpe',`sort ${LE[m.piece]} de sa case de départ et le met au travail`);
+    if('nb'.includes(m.piece)&&m.from[1]===(me==='w'?'1':'8')&&no<=15)add('developpe',`développe ${LE[m.piece]}${['d4','e4','d5','e5'].some(z=>z===sq||c.attackers(z,me).includes(sq))?' et renforce le contrôle du centre':' et le met au travail'}`);
     else if(m.piece==='k'&&few<=4)add('roi',kingPlan(c,m,op));
     else if(m.piece==='p'&&few<=4)add('pion','gagne de l’espace avec un pion');
     else if(m.piece==='p'&&/[de][45]/.test(sq)&&no<=15)add('centre','prend de la place au centre');
