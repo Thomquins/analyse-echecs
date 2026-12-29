@@ -3399,7 +3399,37 @@ excellent:'<rect x="5.600" y="10.800" width="2.900" height="7.200" rx="1"/><path
 good:'<path class="s" stroke-width="2.700" d="M7.300 12.500l3.300 3.300 6.300-7.200"/>',
 book:'<path d="M11.400 8.300C9.900 7.200 7.900 6.900 6 7a.8.8 0 0 0-.8.8v7.600c0 .5.4.8.8.8 1.900-.1 3.900.2 5.400 1.300zM12.600 8.300C14.100 7.200 16.100 6.900 18 7a.8.8 0 0 1 .8.8v7.600c0 .5-.4.8-.8.8-1.900-.1-3.900.2-5.400 1.300z"/>',
 forced:'<path class="s" stroke-width="2.500" d="M6.800 12h9.800M12.800 7.800L17 12l-4.200 4.200"/>',inaccuracy:ask(8.700)+bang(15.600),miss:'<path class="s" stroke-width="2.700" d="M8.300 8.300l7.400 7.400M15.700 8.300l-7.400 7.400"/>',mistake:ask(12),blunder:ask(7.600)+ask(16.200)};
-document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'+Object.keys(GLYPH).map(k=>`<symbol id="i-${k}" viewBox="0 0 24 24">${GLYPH[k]}</symbol>`).join('')+'</defs></svg>');
+/* Même famille de pastilles pour tout le reste : résultat, cadence, menu, actions, thèmes d'entraînement */
+const DISC={
+win:['#2fa84f','<path d="M5.300 8.300c0-.7.800-1 1.300-.6l2.700 2.200 1.950-3.500c.33-.6 1.170-.6 1.500 0l1.950 3.500 2.700-2.200c.5-.4 1.300-.1 1.300.6l-1 6.200H6.300z"/><rect x="6.300" y="15.700" width="11.400" height="2.100" rx="1"/>'],
+los:['#e5484d','<rect x="6.700" y="5.300" width="2.100" height="13.600" rx="1.050"/><path d="M9.800 6.400c2.600-1.300 4.400 1.200 7.500.2.500-.2 1 .2 1 .7v5.300c0 .4-.2.7-.6.8-3.200 1-5-1.300-7.900-.2z"/>'],
+nul:['#8b8f98','<rect x="6.700" y="8.100" width="10.600" height="2.700" rx="1.350"/><rect x="6.700" y="13.200" width="10.600" height="2.700" rx="1.350"/>'],
+bullet:['#f08c2e','<path d="M17.900 6.100c-3.500-.4-6.200.7-8.300 2.800l-2.500 2.500 5.500 5.500 2.500-2.500c2.100-2.100 3.200-4.800 2.800-8.300z"/><path class="s" stroke-width="1.9" d="M8.900 16.700l-2.300 2.300M6.600 14.400l-1.300 1.300"/>'],
+blitz:['#eab308','<path stroke="#fff" stroke-width="1" stroke-linejoin="round" d="M13.300 5 7 13.100h4.300L10.300 19l6.700-8.400h-4.400z"/>'],
+rapid:['#2fa84f','<rect x="10.300" y="4.200" width="3.400" height="2.200" rx="1"/><path class="s" stroke-width="2.2" d="M12 7.900a5.400 5.400 0 1 0 0 10.800 5.400 5.400 0 0 0 0-10.800z"/><path class="s" stroke-width="2" d="M12 10.900v2.500l1.500 1"/>'],
+daily:['#3b82e0','<circle cx="12" cy="12" r="3.500"/><path class="s" stroke-width="2" d="M12 5.300v.9M12 17.800v.9M5.300 12h.9M17.800 12h.9M7.300 7.300l.6.6M16.100 16.100l.6.6M16.700 7.300l-.6.6M7.900 16.100l-.6.6"/>'],
+games:['#7d5fe0','<circle cx="12" cy="7.900" r="2.700"/><path d="M9.300 11h5.400c.6 0 .8.900.2 1.200-.6.300-.9.500-.9.900 0 1.300.8 2.200 2 3H8c1.200-.8 2-1.700 2-3 0-.4-.3-.6-.9-.9-.6-.3-.4-1.200.2-1.200z"/><rect x="7.100" y="16.700" width="9.800" height="2.200" rx="1.100"/>'],
+train:['#f0702e','<circle cx="12" cy="12" r="2"/><path class="s" stroke-width="2" d="M12 5.700a6.300 6.300 0 1 0 0 12.600 6.300 6.300 0 0 0 0-12.600z"/>'],
+set:['#6b7280',[7.700,12,16.300].map((y,i)=>`<rect x="6" y="${y-1}" width="12" height="2" rx="1"/><circle cx="${[14.500,9,15][i]}" cy="${y}" r="2.300"/>`).join('')],
+show:['#e5484d','<path stroke="#fff" stroke-width="1.600" stroke-linejoin="round" d="M9.700 7.600v8.800l7-4.400z"/>'],
+retry:['#f08c2e','<path class="s" stroke-width="2.3" d="M7.600 9.300a5.300 5.300 0 1 1-.7 3.900M7.200 6.300v3.200h3.200"/>'],
+hint:['#eab308','<path d="M12 5a5 5 0 0 0-3 9c.5.4.8.8.800 1.400h4.400c0-.6.3-1 .8-1.400a5 5 0 0 0-3-9z"/><rect x="9.800" y="16.300" width="4.400" height="2.500" rx="1.100"/>'],
+sol:['#3b82e0','<path fill-rule="evenodd" d="M12 7.300c-3.700 0-6.200 2.600-7.100 4.200a1 1 0 0 0 0 1c.9 1.600 3.400 4.200 7.100 4.200s6.200-2.600 7.100-4.200a1 1 0 0 0 0-1c-.9-1.600-3.400-4.200-7.100-4.200zm0 1.900a2.800 2.800 0 1 1 0 5.600 2.800 2.800 0 0 1 0-5.600z"/><circle cx="12" cy="12" r="1.300"/>'],
+test:['#7d5fe0','<path d="M9.200 6.300c0-.9 1.200-1.300 1.700-.5l7 6.300c.7.600.3 1.700-.6 1.700h-3.200l1.500 3.200c.2.500 0 1-.5 1.200l-.9.4c-.5.200-1 0-1.200-.5l-1.500-3.200-1.500 1.300c-.3.300-.8.100-.8-.4z"/>'],
+undo:['#6b7280','<path class="s" stroke-width="2.3" d="M9.300 6.700 6.200 9.800l3.100 3.100M6.700 9.800h7.100a3.600 3.600 0 0 1 0 7.200h-2.600"/>'],
+prev:['#6b7280','<path class="s" stroke-width="2.7" d="M13.800 7.300 9.200 12l4.600 4.700"/>'],
+next:['#6b7280','<path class="s" stroke-width="2.7" d="M10.200 7.300l4.600 4.700-4.600 4.700"/>'],
+chat:['#3b82e0','<path d="M7.500 6.300h9A2.200 2.200 0 0 1 18.700 8.500v5a2.200 2.200 0 0 1-2.200 2.200h-4.700l-3.300 2.700c-.4.300-1 0-1-.5v-2.200a2.200 2.200 0 0 1-2.200-2.200v-5a2.200 2.200 0 0 1 2.200-2.200z"/>'],
+list:['#7d5fe0',[7.700,12,16.300].map(y=>`<circle cx="7.300" cy="${y}" r="1.300"/><rect x="10" y="${y-1.100}" width="8.300" height="2.200" rx="1.100"/>`).join('')],
+flip:['#6b7280','<path class="s" stroke-width="2.2" d="M8.700 17.500V7M6 9.500 8.700 6.700l2.700 2.800M15.300 6.500V17M12.600 14.500l2.700 2.800 2.700-2.800"/>'],
+prise:['#e5484d','<path d="M12 4.900l5.500 1.900c.3.100.5.4.5.700v4c0 3.500-2.300 6-6 7.600-3.700-1.600-6-4.100-6-7.600v-4c0-.3.200-.6.5-.7z"/>'],
+fourche:['#f0702e','<path class="s" stroke-width="2.4" d="M12 18.300v-4.500M7.300 6.500v3a4.300 4.300 0 0 0 4.700 4.300 4.300 4.300 0 0 0 4.700-4.300v-3M12 6v7"/>'],
+mat:['#1f9e94','<rect x="11" y="4.300" width="2" height="5" rx=".8"/><rect x="9.500" y="5.700" width="5" height="1.900" rx=".8"/><path d="M12 9.600c1.400-1.600 5.600-1.500 5.600 1.500 0 1.900-1.600 3-1.900 4.600H8.300C8 14.100 6.400 13 6.400 11.100c0-3 4.200-3.100 5.600-1.500z"/><rect x="7.500" y="16.600" width="9" height="2.200" rx="1.100"/>'],
+manque:['#ec5f7a','<rect x="5.900" y="8.800" width="12.200" height="3" rx=".9"/><path d="M6.800 12.800h4.500v5.500H8a1.200 1.200 0 0 1-1.200-1.200zM12.700 12.800h4.500v4.300a1.200 1.200 0 0 1-1.200 1.200h-3.300z"/><path class="s" stroke-width="1.7" d="M12 8.300C9 8.300 8.300 5.500 9.800 5.300 11 5.200 12 7 12 8.300c0-1.300 1-3.100 2.200-3 1.500.2.800 3-2.200 3z"/>'],
+calcul:['#3b82e0','<path class="s" stroke-width="2.2" d="M12 17.800v-4.300M12 13.500 8 9.300M12 13.500l4-4.200M7.600 12V8.900h3.100M16.400 12V8.900h-3.100"/>']};
+Object.assign(DISC,{tactique:['#7d5fe0',DISC.blitz[1]],ouverture:['#a9825a',GLYPH.book],finale:['#1f9e94',DISC.games[1]],matSubi:['#b8433f',DISC.mat[1]],matRate:['#2fa84f',DISC.mat[1]],best:['#2fa84f',GLYPH.best]});
+document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'+Object.keys(GLYPH).map(k=>`<symbol id="i-${k}" viewBox="0 0 24 24">${GLYPH[k]}</symbol>`).join('')+Object.keys(DISC).map(k=>`<symbol id="d-${k}" viewBox="0 0 24 24">${DISC[k][1]}</symbol>`).join('')+'</defs></svg>');
+const disc=(k,l)=>`<em style="--c:${DISC[k][0]}"${l?` role="img" aria-label="${l}"`:''}><svg aria-hidden="true"><use href="#d-${k}"/></svg></em>`;
 const badge=c=>`<em style="--c:${CL[c][2]}"><svg aria-hidden="true"><use href="#i-${c}"/></svg></em>`;
 const fr=s=>s.replace(/[KQRBN]/g,c=>({K:'R',Q:'D',R:'T',B:'F',N:'C'})[c]);
 const key=f=>f.split(' ').slice(0,4).join(' ');
@@ -3708,9 +3738,8 @@ const nb=h=>h.replace(/ ([?!:;%»])/g,'\u00a0$1').replace(/« /g,'«\u00a0');
 const fit=el=>{const b=el.querySelector('.bub');if(b&&b.scrollHeight>b.clientHeight+6&&!b.classList.contains('all'))b.classList.add('cut')};
 addEventListener('click',e=>{const b=e.target.closest?.('.bub.cut');if(b&&!e.target.closest('button')){b.classList.remove('cut');b.classList.add('all')}else document.querySelector('.bub.all')?.classList.remove('all')});
 const put=(el,h)=>{if(el.h!==h){el.innerHTML=h;el.h=h}};
-const IC={show:'<circle cx="12" cy="12" r="9"/><path fill="currentColor" d="M10 8.300v7.400l6-3.700z"/>',menu:'<path d="M4 7h16M4 12h16M4 17h16"/>',best:'<path d="M12 3.500l2.600 5.400 5.900.8-4.300 4.100 1.100 5.900L12 16.800l-5.300 2.900 1.100-5.900-4.300-4.100 5.900-.8z"/>',retry:'<path d="M4.500 12a7.500 7.500 0 1 0 2.300-5.400M4 4v4.500h4.500"/>',hint:'<path d="M9 18h6M10 21h4M8.500 14.500a6 6 0 1 1 7 0c-.6.5-.9 1.200-.9 2h-5.200c0-.8-.3-1.500-.9-2z"/>',sol:'<path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="2.800"/>',chat:'<path d="M4 5.500h16v11H11l-4.500 3.500v-3.500H4z"/>',prev:'<path d="M15 4.500 7.500 12l7.500 7.500"/>',next:'<path d="M9 4.500l7.500 7.500L9 19.500"/>',undo:'<path d="M9 5 4.500 9.500 9 14M5 9.500h9a5 5 0 0 1 0 10h-3"/>',test:'<path d="M12 4v16M4 12h16M12 4 9.500 6.500M12 4l2.500 2.500M12 20l-2.500-2.500M12 20l2.500-2.500M4 12l2.500-2.500M4 12l2.500 2.500M20 12l-2.500-2.500M20 12l-2.500 2.500"/>'};
 /* Barre d'actions du bas : [action, libellé, icône, options] ; le bouton principal est à droite */
-const bar=(L,k)=>L.filter(Boolean).map(([id,t,ic,o={}])=>`<button data-${k}="${id}"${o.go?' class="go"':''}${o.off?' disabled':''}>${ic&&!o.go?`<svg class="i" viewBox="0 0 24 24">${IC[ic]}</svg>`:''}<span>${t}</span></button>`).join('');
+const bar=(L,k)=>L.filter(Boolean).map(([id,t,ic,o={}])=>`<button data-${k}="${id}"${o.go?' class="go"':''}${o.off?' disabled':''}>${ic&&!o.go?disc(ic):''}<span>${t}</span></button>`).join('');
 const IS={brilliant:'est brillant',great:'est un très bon coup',tricky:'est un coup piégeux',best:'est le meilleur coup',excellent:'est excellent',good:'est un bon coup',book:'est un coup de théorie',forced:'est le seul coup',inaccuracy:'est une imprécision',miss:'est une occasion manquée',mistake:'est une erreur',blunder:'est une gaffe'};
 const pc=x=>Math.round(100*x)+' %',isMine=(g,p)=>g.moves[p-1].color===mine(cur);
 /* Ta propre erreur : la solution reste cachée pour que tu puisses la chercher */
@@ -3806,14 +3835,32 @@ function drawSum(){
   const top=$('moves').scrollTop;put($('moves'),h);$('moves').scrollTop=top;
   const o=$('moves').querySelector('.on');if(o&&o.offsetParent){const box=$('moves'),y=o.offsetTop;if(y<box.scrollTop||y>box.scrollTop+box.clientHeight-40)box.scrollTop=y-100}
 }
+{const V=$('views').querySelectorAll('button');['games','train','set'].forEach((k,i)=>V[i].querySelector('em').outerHTML=disc(k));for(const e of $('opt').querySelectorAll('[data-d]'))e.outerHTML=disc(e.dataset.d)}
+const RES={Victoire:'win','Défaite':'los',Nulle:'nul'},TK={Bullet:'bullet',Blitz:'blitz',Rapide:'rapid','Différé':'daily'};
+const info=g=>{const w=mine(g)==='w',me=w?'white':'black',op=w?'black':'white',r=g[me].result,res=!r?'':r==='win'?'Victoire':g[op].result==='win'?'Défaite':'Nulle';return{w,me,op,res,ac:ACC[level+':'+g.id]?.[w?0:1]}};
+/* Position finale en miniature, vue de ton côté */
+function mini(g,w){
+  const b=new Chess(g.fens.at(-1)).board(),m=g.moves.at(-1);let h='';
+  for(let y=0;y<8;y++)for(let x=0;x<8;x++){const r=w?y:7-y,f=w?x:7-x,p=b[r][f],s='abcdefgh'[f]+(8-r);h+=`<i class="${(r+f)%2?'k':''}${m&&(m.from===s||m.to===s)?' hl':''}">${p?`<img alt="" src="${PIECES[p.color+p.type.toUpperCase()]}">`:''}</i>`}
+  return`<span class="mini" aria-hidden="true">${h}</span>`;
+}
+function dayName(t){const d=new Date(t*1000),n=new Date(),k=Math.round((new Date(n.getFullYear(),n.getMonth(),n.getDate())-new Date(d.getFullYear(),d.getMonth(),d.getDate()))/864e5);
+  return k<1?'Aujourd’hui':k<2?'Hier':CAP(d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}))}
 function renderList(){
   if(screen!=='home')return;
-  const info=g=>{const w=mine(g)==='w',me=w?'white':'black',op=w?'black':'white',r=g[me].result,res=!r?'':r==='win'?'Victoire':g[op].result==='win'?'Défaite':'Nulle';return{w,op,res,ac:ACC[level+':'+g.id]}};
-  const g0=games[0],i0=g0&&info(g0);
-  put($('hero'),nb(!user||!g0?bubble({t:'Bienvenue',b:'<p>Entre ton pseudo Chess.com : je récupère tes parties et je les commente avec toi.</p><button class="go" data-h="set">Entrer mon pseudo</button>'})
-    :bubble({t:'On regarde ta dernière partie ?',b:`<p>${i0.res?i0.res+' contre':'Contre'} ${esc(g0[i0.op].username)}${i0.ac?`, ${i0.ac[i0.w?0:1]} % de précision`:''}.</p><button class="go" data-h="last">Voir le bilan</button>`})));
-  put($('list'),games.map((g,i)=>{const {w,op,res,ac}=info(g),d=g.end?new Date(g.end*1000).toLocaleDateString('fr-FR',{day:'numeric',month:'short'}):'';
-    return`<button data-g="${i}"><i class="rs ${res==='Victoire'?'win':res==='Défaite'?'los':''}" role="img" aria-label="${res||'Sans résultat'}">${res==='Victoire'?'+':res==='Défaite'?'−':'='}</i><span><b>${esc(g[op].username)}${g[op].rating?` <small>(${esc(g[op].rating)})</small>`:''}</b><small>${esc([g.tc,d,g.bad?'illisible':''].filter(Boolean).join(' · '))}</small></span><u>${ac?`<b>${ac[w?0:1]} %</b><small>précision</small>`:'<b>Bilan</b>'}</u></button>`}).join(''));
+  const g0=games[0],F=games.filter(g=>g.end&&info(g).res);
+  if(!user||!g0)put($('hero'),`<div class="card wel">${disc('games')}<h2>Bienvenue</h2><p>Entre ton pseudo Chess.com : je récupère tes parties et je les commente avec toi.</p><button class="go" data-h="set">Entrer mon pseudo</button></div>`);
+  else{let i=info(g0);
+    put($('hero'),nb(`<div class="card last">${g0.fens?mini(g0,i.w):''}<div><p class="ey">Dernière partie</p><h2>${i.res?disc(RES[i.res]):''}${i.res||'Terminée'}</h2><p>contre <b>${esc(g0[i.op].username)}</b>${g0[i.op].rating?` <small>${esc(g0[i.op].rating)}</small>`:''}</p><p class="pc">${i.ac?`<b>${i.ac} %</b> de précision`:g0.bad?'Partie illisible':'Analyse en cours…'}</p></div><button class="go" data-h="last">Voir le bilan</button></div>`))}
+  /* forme : dernières parties de la cadence la plus récente */
+  const S=F.filter(g=>g.tc===F[0].tc).slice(0,10);let f='';
+  if(user&&S.length>1){const R=S.map(g=>+g[info(g).me].rating),d=R[0]-R.at(-1),n=k=>S.filter(g=>info(g).res===k).length,pl=(v,a)=>v+' '+a+(v>1?'s':'');
+    f=`<div class="card form"><div class="ft">${TK[S[0].tc]?disc(TK[S[0].tc]):''}<div><b>${esc(S[0].tc)}</b><small>${S.length} dernières parties</small></div>${R[0]?`<u><b>${R[0]}</b>${d?`<small class="${d>0?'up':'dn'}">${d>0?'+':'−'}${Math.abs(d)}</small>`:''}</u>`:''}</div><div class="fr" role="img" aria-label="${pl(n('Victoire'),'victoire')}, ${pl(n('Nulle'),'nulle')}, ${pl(n('Défaite'),'défaite')}">${S.slice().reverse().map(g=>disc(RES[info(g).res])).join('')}</div></div>`}
+  put($('form'),f);
+  let day,h='';games.forEach((g,i)=>{const {op,res,ac,w}=info(g),d=g.end?dayName(g.end):g.id==='demo'?'Pour essayer':'Partie importée';
+    if(d!==day){h+=`${day?'</div>':''}<h2 class="sec">${d}</h2><div class="gl">`;day=d}
+    h+=`<button data-g="${i}">${disc(RES[res]||'games',res||'Partie')}<span><b>${esc(g[op].username)}</b><small>${esc([g[op].rating,g.tc,g.end&&(w?'Blancs':'Noirs'),g.bad?'illisible':''].filter(Boolean).join(' · '))}</small></span>${ac?`<u><b>${ac} %</b><small>précision</small></u>`:''}<svg class="i" viewBox="0 0 24 24"><path d="M9.500 6l6 6-6 6"/></svg></button>`});
+  put($('list'),nb(h+(day?'</div>':'')));
 }
 const isSaved=g=>g.fens?done(g):(store.get('idx')||[]).includes('ev:'+level+':'+g.id);
 function render(){renderList();if(!cur)return;if(screen==='rev'||screen==='sum')drawBoard();drawCoach();drawSum();if(screen==='rev')drawTips()}
@@ -4306,9 +4353,9 @@ function drawTrain(note){
   if(!L.length){box.innerHTML=`<div class="card"><h2>Aucune faiblesse nette</h2><p>Je n’ai pas trouvé d’erreur qui se répète.</p>${prog}</div>`;return}
   const top=WEAK[L[0].k];
   box.innerHTML=`${note?`<div class="card"><p style="margin:0">${esc(note)}</p></div>`:''}
-<div class="card hero"><p class="pv">Ta priorité${tr.r?` · niveau d’exercice ${tr.r}`:''}</p><h2>${top.t}</h2><p>${L[0].n} fois dans tes ${n} dernières parties. ${top.why}</p><div class="acts"><button class="go" data-t="start">Commencer ma séance</button></div><p class="pv">10 exercices : tes propres erreurs, puis des positions du même type à ton niveau.</p>${prog}</div>
+<div class="card hero"><p class="pv">Ta priorité${tr.r?` · niveau d’exercice ${tr.r}`:''}</p><h2 class="ht">${disc(L[0].k)}<span>${top.t}</span></h2><p>${L[0].n} fois dans tes ${n} dernières parties. ${top.why}</p><div class="acts"><button class="go" data-t="start">Commencer ma séance</button></div><p class="pv">10 exercices : tes propres erreurs, puis des positions du même type à ton niveau.</p>${prog}</div>
 <h2 class="sec">Tes points faibles</h2><div class="wk">${L.map((x,i)=>{const W=WEAK[x.k],h=tr.th[x.k],td=n>=8&&x.old?x.rec<x.old*.7?['En progrès','up']:x.rec>x.old*1.4?['En hausse, attention','dn']:['Stable','']:null,e=[...x.E].sort((a,b)=>b.loss-a.loss)[0];
-return`<details class="card" data-k="${x.k}" ${(unfold.size?unfold.has(x.k):!i)?'open':''}><summary><span><b>${W.t}</b><small>${x.n} erreur${x.n>1?'s':''}${td?` · <span class="${td[1]}">${td[0]}</span>`:''}</small><span class="wb"><i style="width:${Math.max(6,100*x.s/mx)}%"></i></span></span><svg class="i" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></summary><p class="pv">Coût moyen : ${x.s.toFixed(1).replace('.',',')} points de chances de gain par partie</p><p>${W.why}</p><ol>${W.how.map(s=>`<li>${s}</li>`).join('')}</ol><p>Exemple : contre ${esc(e.g[mine(e.g)==='w'?'black':'white'].username)}, coup ${e.g.fens[e.i].split(' ')[5]}, tu as joué <b>${esc(fr(e.g.moves[e.i].san))}</b>.</p>${h?`<p class="pv">À l’entraînement : ${h[0]} réussis du premier coup sur ${h[1]}</p>`:''}<div class="acts"><button class="go" data-t="only" data-k="${x.k}">Travailler ce point</button><button data-t="eg" data-k="${x.k}">Voir l’exemple</button></div></details>`}).join('')}</div>
+return`<details class="card" data-k="${x.k}" ${(unfold.size?unfold.has(x.k):!i)?'open':''}><summary>${disc(x.k)}<span><b>${W.t}</b><small>${x.n} erreur${x.n>1?'s':''}${td?` · <span class="${td[1]}">${td[0]}</span>`:''}</small><span class="wb"><i style="width:${Math.max(6,100*x.s/mx)}%"></i></span></span><svg class="i" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></summary><p class="pv">Coût moyen : ${x.s.toFixed(1).replace('.',',')} points de chances de gain par partie</p><p>${W.why}</p><ol>${W.how.map(s=>`<li>${s}</li>`).join('')}</ol><p>Exemple : contre ${esc(e.g[mine(e.g)==='w'?'black':'white'].username)}, coup ${e.g.fens[e.i].split(' ')[5]}, tu as joué <b>${esc(fr(e.g.moves[e.i].san))}</b>.</p>${h?`<p class="pv">À l’entraînement : ${h[0]} réussis du premier coup sur ${h[1]}</p>`:''}<div class="acts"><button class="go" data-t="only" data-k="${x.k}">Travailler ce point</button><button data-t="eg" data-k="${x.k}">Voir l’exemple</button></div></details>`}).join('')}</div>
 ${P.q>=3&&P.q/P.all>=.3||P.bad?`<h2 class="sec">Aussi remarqué</h2><div class="card">${P.q>=3&&P.q/P.all>=.3?`<p><b>La pendule te coûte cher.</b> ${P.q} de tes ${P.all} erreurs arrivent avec moins de 30 secondes. Joue plus vite les coups évidents du début, ou choisis une cadence avec incrément.</p>`:''}${P.bad?`<p><b>${esc(P.bad.n)} avec les ${P.bad.c==='w'?'Blancs':'Noirs'}.</b> Après 10 coups, tu n’as en moyenne que ${Math.round(100*P.bad.v/P.bad.k)} % de chances de gain (${P.bad.k} parties). Apprends les premiers coups de cette ouverture, ou essaie-en une autre.</p>`:''}</div>`:''}
 <h2 class="sec">Tes progrès</h2><div class="card stats"><div><b>${streak()}</b><span>${streak()>1?'jours':'jour'} de suite</span></div><div><b>${l?l[1]:0}</b><span>exercices aujourd’hui</span></div><div><b>${al[1]?Math.round(100*al[0]/al[1])+' %':'–'}</b><span>réussis du premier coup</span></div></div>
 <a class="btn alt" data-t="coach" href="https://claude.ai/new" target="_blank" rel="noopener">En discuter avec mon prof</a>`;
