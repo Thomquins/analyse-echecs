@@ -3,10 +3,10 @@
 <title>Analyse de mes parties</title>
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Mes parties">
 <meta name="theme-color" media="(prefers-color-scheme:light)" content="#f2f2f7"><meta name="theme-color" media="(prefers-color-scheme:dark)" content="#000000"><link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png">
-<!-- Contient Stockfish.js 18 (GPLv3, https://github.com/nmrugg/stockfish.js), chess.js (BSD-2), pièces mpchess de Maxime Chupin (GPLv3+), ouvertures lichess-org/chess-openings (CC0). -->
+<!-- Contient Stockfish.js 18 (GPLv3, https://github.com/nmrugg/stockfish.js), chess.js (BSD-2), ouvertures lichess-org/chess-openings (CC0). -->
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f2f2f7,#000);--card:light-dark(#fff,#1c1c1e);--fill:light-dark(#7676801f,#7676803d);--ink:light-dark(#1d1d1f,#f5f5f7);--dim:light-dark(#6a6a70,#a1a1a8);--line:light-dark(#3c3c4326,#54545899);--acc:light-dark(#0071e3,#0a84ff);--link:light-dark(#0066cc,#409cff);--red:light-dark(#d70015,#ff6961);--green:light-dark(#248a3d,#30d158);--glass:light-dark(#f9f9fbcc,#161618cc);--seg:light-dark(#fff,#636366);
---l:light-dark(#edf1f6,#dbe2ea);--d:light-dark(#86a0be,#6785a6);--sh:0 1px 2px light-dark(#0000000a,#0000),0 8px 24px light-dark(#0000000d,#0000);--g:16px}
+--l:#efefef;--d:#8678b3;--sh:0 1px 2px light-dark(#0000000a,#0000),0 8px 24px light-dark(#0000000d,#0000);--g:16px}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.42 -apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 h1,h2,p{margin:0}h2{font-size:20px;line-height:1.2;letter-spacing:-.02em;font-weight:700}
@@ -39,9 +39,9 @@ main{display:grid;gap:16px;max-width:1360px;margin:auto;padding:14px var(--g);gr
 .sq:focus-visible{outline-offset:-3px}
 .sq.hl::before{content:"";position:absolute;inset:0;background:var(--c,#ffd60a);opacity:.5}.sq.sel::before{content:"";position:absolute;inset:0;background:#ffd60a;opacity:.6}
 .sq.to::after{content:"";position:absolute;inset:35%;border-radius:50%;background:#0000003d}.sq.to:has(img)::after{inset:4%;background:none;box-shadow:inset 0 0 0 4px #0000003d}
-.sq img{position:absolute;inset:3%;width:94%;height:94%;pointer-events:none;z-index:1}
+.sq img{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
 .sq em{position:absolute;right:3%;top:3%;z-index:3;width:42%;height:42%;font-size:clamp(9px,2.6vw,15px);box-shadow:0 1px 4px #0005}
-.sq small{position:absolute;font-size:10px;font-weight:600;line-height:1;color:#5f7b9b}.sq.k small{color:#fff}.sq small.r{left:3px;top:3px}.sq small.f{right:3px;bottom:3px}
+.sq small{position:absolute;font-size:10px;font-weight:600;line-height:1;color:#75679f}.sq.k small{color:#fff}.sq small.r{left:3px;top:3px}.sq small.f{right:3px;bottom:3px}
 #board>svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
 em{font-style:normal;display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--c);color:#fff;font-size:13px;font-weight:800;line-height:1;flex:none}
 nav{position:fixed;z-index:20;left:0;right:0;bottom:0;display:flex;justify-content:space-around;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:var(--glass);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-top:.5px solid var(--line)}
