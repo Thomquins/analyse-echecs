@@ -3855,7 +3855,7 @@ function facts(fen,u){
   }
   if(!c.inCheck()){const t=mates(flipTurn(a)).filter(x=>!lose||x.from!==sq);if(t.length)add('menacemat',`menace ${fr(t[0].san)} au coup suivant`)}
   if(/[kq]/.test(m.flags))add('roque','met le roi à l’abri et fait entrer la tour en jeu');
-  if(m.piece==='p'&&!m.promotion&&!lose&&passed(c,sq,me)){const left=me==='w'?8-sq[1]:sq[1]-1;if(left<=3)add('passe',`avance un pion qu’aucun pion adverse ne peut arrêter (un « pion passé »), et il est à ${left} case${left>1?'s':''} de devenir une dame`)}
+  if(m.piece==='p'&&!m.promotion&&!lose&&passed(c,sq,me)){const left=me==='w'?8-sq[1]:sq[1]-1;if(left<=3)add('passe',`avance un pion passé, qu’aucun pion adverse ne peut arrêter, à ${left} case${left>1?'s':''} de devenir une dame`)}
   if(m.piece!=='p'&&!lose){const fr1=op==='w'?-1:1,ps=sq[0]+(+sq[1]+fr1),q=c.get(ps);if(q&&q.type==='p'&&q.color===op&&passed(c,ps,op)&&(op==='w'?+ps[1]>=5:+ps[1]<=4))add('bloque',`se met devant le pion passé en ${ps} et l’empêche d’avancer`)
     else{const go=c0.board().flat().find(q=>q&&q.type==='p'&&q.color===op&&passed(c0,q.square,op)&&(op==='w'?+q.square[1]>=6:+q.square[1]<=3)&&!c0.attackers(q.square[0]+(op==='w'?8:1),me).filter(z=>c0.get(z).type!=='p').length&&c.attackers(q.square[0]+(op==='w'?8:1),me).length);if(go)add('bloque',`surveille la case ${go.square[0]+(op==='w'?8:1)}, où le pion adverse en ${go.square} veut devenir une dame`)}}
   if(m.piece==='p'&&lose===1&&!m.captured)for(const v of c.attackers(sq,op).filter(z=>c.get(z).type==='p').flatMap(z=>c.moves({square:z,verbose:true})))if(v.to===sq){const d=new Chess(v.after),o=d.board().flat().find(q=>q&&q.type==='p'&&q.color===me&&(me==='w'?+q.square[1]>=3:+q.square[1]<=6)&&passed(d,q.square,me)&&!passed(c0,q.square,me));if(o){add('percee',`offre un pion pour écarter celui de l’adversaire : s’il le prend, ton pion en ${o.square} n’a plus aucun pion devant lui et file vers la dame`);break}}
@@ -4011,7 +4011,7 @@ async function startSession(only){
   T={list,k:0,res:[],only};loadEx();
 }
 function loadEx(){
-  const x=T.list[T.k];T.x=x;Object.assign(x,{tries:0,hint:0,helped:false,step:0,done:false,wait:false,sel:null,msg:'',hl:[],fail:null,steps:null,view:0,free:null});
+  const x=T.list[T.k];T.x=x;Object.assign(x,{tries:0,hint:0,helped:false,step:0,done:false,wait:false,sel:null,msg:'',hl:[],fail:null,steps:null,view:0,free:null,wrongs:[],more:null});
   if(x.type==='own'){const{g,i}=x.e;x.fen=x.base=g.fens[i];x.me=mine(g);x.sol=[g.ev[i][0].pv[0]];x.line=g.ev[i][0].pv.slice(0,5);if(i)x.hl=[g.moves[i-1].from,g.moves[i-1].to]}
   else{const mv=x.p[2].split(' ');x.start=x.p[1];x.fen=x.start;x.me=turn(x.start)==='w'?'b':'w';x.sol=x.line=mv.slice(1);x.wait=true;x.base=play(x.start,mv[0]).after;
     setTimeout(()=>{if(T?.x!==x)return;advance(x,mv[0]);x.wait=false;drawEx()},350)}
@@ -4020,18 +4020,89 @@ function loadEx(){
 function advance(x,u){const m=play(x.fen,u);x.fen=m.after;x.hl=[m.from,m.to];x.move=m;return m}
 const badMove=x=>{if(!x.fail)return;x.fen=x.fail.fen;x.hl=[];x.fail=null;x.msg='Cherche un autre coup.';x.bad=false};
 function tapEx(s){
-  const x=T.x;if(x.wait)return;if(x.fail)badMove(x);
-  if(x.done&&!x.free)tryFree(x);
-  const f=x.free?x.free.fen:x.fen,c=new Chess(f),p=c.get(s);if(x.free?.res){x.free.res=null;x.free.fen=x.base;x.hl=[];return tapEx(s)}
-  if(p&&p.color===x.me){x.sel=x.sel===s?null:s;return drawEx()}
+  const x=T.x;if(x.wait||x.free?.busy)return;
+  if(x.done&&!x.free){ /* leçon : on part de la position affichée, ou du départ si c'est là que la pièce peut jouer */
+    const f=x.steps[x.view]?.fen||x.base,p=new Chess(f).get(s),q=new Chess(x.base).get(s);
+    if(p&&p.color===turn(f))openFree(x,f);else if(q&&q.color===x.me)openFree(x,x.base);else return}
+  if(x.fail)badMove(x);
+  const F=x.free,f=F?freeFen(F):x.fen,c=new Chess(f),p=c.get(s);
+  if(p&&p.color===turn(f)&&(F||p.color===x.me)){x.sel=x.sel===s?null:s;return drawEx()}
   if(!x.sel)return drawEx();let m;try{m=c.move({from:x.sel,to:s,promotion:'q'})}catch{x.sel=null;return drawEx()}
-  x.sel=null;x.free?judge(x,m):answer(x,m);
+  x.sel=null;F?playFree(x,m):answer(x,m);
 }
-/* Pourquoi un coup échoue : la réponse du moteur, expliquée et montrée sur l'échiquier */
-function refute(m,r,me){
-  if(!r?.pv[0])return{why:'',L:[]};const L=lesson(m.after,r.pv.slice(0,3),me),a=L[0];if(!a)return{why:'',L};
-  const v=r.mate>0?`Résultat : mat en ${r.mate}.`:verdict(m.after,L.length>2&&!L[2].m.captured?L.slice(0,1):L,me);
-  return{L,u:r.pv[0],why:`L’adversaire répond ${a.san}${!a.pick.length?'.':/^c’est/.test(a.pick[0])?' : '+a.pick[0]+'.':' : il '+a.pick[0]+'.'} ${v.startsWith('Résultat : tu gagnes')?'':v}`.trim()};
+const says=s=>!s.pick.length?'.':/^c’est/.test(s.pick[0])?' : '+s.pick[0]+'.':' : il '+s.pick[0]+'.';
+const chance=(l,f,me)=>{const v=win(l,turn(f));return me==='w'?v:1-v},pct=v=>Math.round(100*v)+' %';
+/* Suit la suite du moteur jusqu'au moment où la perte devient visible */
+function cost(fen0,L,me){for(let n=1;n<=L.length;n+=2){const b=balance(fen0,L.slice(0,n),me);if(b.mat===false||b.d<=-2)return n}return 0}
+/* Pourquoi un coup échoue : la réponse du moteur, expliquée jusqu'à la conséquence */
+function refute(m,l,me){
+  if(!l?.pv[0])return{why:'',L:[]};const L=lesson(m.after,l.pv.slice(0,7),me),a=L[0],f0=m.before||m.after;if(!a)return{why:'',L};
+  const n=cost(f0,L,me),V=n?verdict(f0,L.slice(0,n),me):l.mate>0?`Résultat : mat en ${l.mate}.`:'';
+  return{L,u:l.pv[0],n,why:`L’adversaire répond ${a.san}${says(a)} ${n>1?`Puis ${L.slice(1,n).map(s=>s.san).join(', ')}. `:''}${V}`.trim()};
+}
+
+/* ---------- bac à sable : l'élève joue son idée, l'adversaire répond, et ainsi de suite ---------- */
+const evs=new Map(),evAt=f=>{let p=evs.get(f);if(!p){p=evalPos(f);evs.set(f,p);if(evs.size>200)evs.delete(evs.keys().next().value)}return p};
+const freeFen=F=>F.i<0?F.base:F.log[F.i].fen;
+function openFree(x,fen){if(x.fail)badMove(x);x.sel=null;x.free={base:fen,log:[],i:-1,busy:false,best:null}}
+const pause=ms=>new Promise(r=>setTimeout(r,ms));
+async function playFree(x,m){
+  const F=x.free,f0=m.before,live=()=>T?.x===x&&x.free===F;if(!x.done)x.helped=true;
+  const my=m.color===x.me,s=lesson(f0,[toUci(m)],x.me)[0];F.log.length=F.i+1;F.log.push(s);F.i++;F.best=null;F.busy=true;s.user=true;drawEx();
+  const t=performance.now(),e0=await evAt(f0),e1=await evAt(m.after);if(!live())return;
+  const w0=chance(e0[0],f0,m.color),w1=chance(e1[0],m.after,m.color),d=w0-w1,over=new Chess(m.after).isGameOver();
+  s.w=my?w1:1-w1;s.g=d<=.03?'best':d<=.08?'good':d<=.2?'mistake':'blunder';s.bad=d>.08;
+  s.note=s.bad?ignored(f0,e0[0].pv[0],m):'';
+  if(s.bad&&(x.done||f0!==x.base))s.better=lesson(f0,[e0[0].pv[0]],x.me)[0];
+  if(s.bad&&my)s.R=refute(m,e1[0],x.me);
+  if(over||!e1[0].pv[0]){F.busy=false;return drawEx()}
+  drawEx();await pause(Math.max(0,650-(performance.now()-t)));if(!live())return;
+  const a=lesson(m.after,[e1[0].pv[0]],x.me)[0];a.w=s.w;F.log.push(a);F.i++;F.busy=false;drawEx();if(!new Chess(a.fen).isGameOver())evAt(a.fen);
+}
+async function bestFree(x){
+  const F=x.free,f=freeFen(F);F.busy=true;drawEx();const e=await evAt(f);if(T?.x!==x||x.free!==F)return;
+  F.busy=false;F.best=e[0].pv[0]?{u:e[0].pv[0],s:lesson(f,[e[0].pv[0]],x.me)[0],w:chance(e[0],f,x.me)}:null;drawEx();
+}
+function undoFree(x){const F=x.free;let i=F.i;while(i>=0&&!F.log[i].user)i--;F.i=Math.max(-1,i-1);F.log.length=F.i+1;F.best=null;x.sel=null;drawEx()}
+function freeBody(x){
+  const F=x.free,back=x.done?'Revenir à la leçon':'Revenir à l’exercice',s=F.log[F.i],u=s?.user?s:F.log[F.i-1]?.user?F.log[F.i-1]:null,rep=s&&!s.user?s:null,f=freeFen(F),meTurn=turn(f)===x.me,over=new Chess(f).isGameOver();
+  let h='Teste ton idée',t=meTurn?'Joue le coup auquel tu penses. L’adversaire te répondra, et tu pourras continuer la partie pour voir où ton idée mène.':'C’est à l’adversaire de jouer. Joue à sa place la réponse qui t’inquiète : tu verras comment la contrer.',c='';
+  if(u){
+    const my=u.mine;c=u.g||'';h=!u.g?u.san:my?`${u.san} : ${{best:'bonne idée',good:'jouable',mistake:'pas le bon coup',blunder:'ça ne marche pas'}[u.g]}`:`${u.san} : ${u.bad?'mauvaise défense':'bonne défense'}`;
+    const P=[];P.push(u.pick.length?(/^c’est/.test(u.pick[0])?CAP(u.pick[0]):(my?'Ton coup ':'Ce coup ')+u.pick[0])+'.':'Ce coup ne crée pas de menace immédiate.');
+    if(u.note&&my)P.push(u.note.trim());
+    if(rep)P.push(`<b>${rep.mine?'Tu réponds':'L’adversaire répond'} ${esc(rep.san)}</b>${rep.mine?rep.pick.length?' : ton coup '+esc(rep.pick[0])+'.':'.':esc(says(rep))}`);else if(F.busy)P.push(u.g?'L’adversaire réfléchit…':'Je regarde ton coup…');
+    if(u.bad&&my&&rep){const R=u.R;P.push(R?.n>1?`<b>Le piège :</b> la suite est ${esc(R.L.slice(1,R.n).map(z=>z.san).join(', '))}. ${esc(verdict(u.m.before,R.L.slice(0,R.n),x.me).replace('Résultat : tu','Au bout, tu'))}`:R?.n?`<b>${esc(verdict(u.m.before,R.L.slice(0,1),x.me))}</b>`:u.w>=.5?'Tu ne perds rien tout de suite, mais tu laisses filer une partie de ton avantage.':'Tu ne perds rien tout de suite, mais l’adversaire prend l’avantage. Continue la partie : tu vas voir où est le problème.')}
+    if(u.better&&rep)P.push(`Mieux valait <b>${esc(u.better.san)}</b>${u.better.pick.length?' : ce coup '+esc(u.better.pick[0]):''}.`);
+    t=P.map(z=>/^</.test(z)||/<b>/.test(z)?z:esc(z)).join('</p><p>');
+  }
+  if(F.best)t+=`</p><p class="tipbox">${meTurn?'Le plus fort ici':'Sa meilleure défense'} : <b>${esc(F.best.s.san)}</b>. ${esc(F.best.s.text)}`;
+  const w=s?.w,V=F.log.length&&!F.busy?verdict(F.base,F.log.slice(0,F.i+1),x.me).replace('Résultat :','Depuis le début :'):'';
+  return`<h2>${c?badge(c):''}<span>${esc(h)}</span></h2><p role="status">${t}</p>${w!==undefined?`<div class="tp"><i style="width:${Math.round(100*w)}%"></i></div><p class="pv">Tes chances de gain : ${pct(w)}. ${over?'':esc(V)}</p>`:''}
+${over?'<p><b>La partie est finie.</b> Annule un coup pour essayer autre chose.</p>':u&&!F.busy?`<p><b>${meTurn?'À toi : continue ton idée.':'Joue la suite pour l’adversaire.'}</b></p>`:''}
+<div class="acts">${F.i>=0?`<button data-t="undo" ${F.busy?'disabled':''}>Annuler mon coup</button>`:''}${over||(!x.done&&f===x.base)?'':`<button data-t="best" ${F.busy||F.best?'disabled':''}>Que jouer ici ?</button>`}<button class="go" data-t="back">${back}</button></div>
+${F.log.length>1?`<h3>Ta variante</h3><div class="steps">${F.log.map((z,i)=>`<button data-t="fstep" data-i="${i}" class="${i===F.i?'on':''}${z.mine?'':' op'}" ${F.busy?'disabled':''}><b>${z.no} ${esc(z.san)}</b><span>${esc(z.text)}</span></button>`).join('')}</div><p class="pv">Touche un coup pour y revenir et essayer autre chose à partir de là.</p>`:''}`;
+}
+/* Ce qui justifie la solution : la menace à parer, la menace créée, et l'échec des autres coups tentants */
+async function explainMore(x){
+  const live=()=>T?.x===x,W=x.more={alts:[]},c=new Chess(x.base),s0=x.steps[0],m0=s0.m,sol=toUci(m0);
+  const list=[...x.wrongs];if(x.type==='own')list.unshift(x.e.g.moves[x.e.i]);
+  const mv=c.moves({verbose:true}).map(m=>({m,v:(VAL[m.captured]||0)*2+(m.san.includes('+')?3:0)+(m.promotion==='q'?9:0),net:(VAL[m.captured]||0)-exchange(m.after,m.to)})).filter(o=>o.v&&o.net>=(o.m.captured?-2:0)&&(!o.m.promotion||o.m.promotion==='q')).sort((a,b)=>b.v-a.v).map(o=>o.m);
+  const seen=new Set([sol,x.sol[0]]),pick=[];for(const m of [...list,...mv]){const u=toUci(m);if(!seen.has(u)&&pick.length<3){seen.add(u);pick.push(m)}}
+  const own=x.type==='own'&&toUci(x.e.g.moves[x.e.i]);
+  W.alts=pick.map(m=>({m,san:fr(m.san),tag:toUci(m)===own?'ton coup dans la partie':x.wrongs.some(z=>toUci(z)===toUci(m))?'ton essai':''}));W.busy=true;drawEx();
+  const base=x.type==='own'?x.e.g.ev[x.e.i]:await evAt(x.base);if(!live())return;const w0=chance(base[0],x.base,x.me);
+  for(const a of W.alts){
+    const e=toUci(a.m)===own?x.e.g.ev[x.e.i+1]:await evAt(a.m.after);if(!live())return;const w=chance(e[0],a.m.after,x.me),d=w0-w;
+    a.t=d<=.05?`Ce coup marche presque aussi bien (${pct(w)} de chances de gain).`:`${ignored(x.base,sol,a.m)}${refute(a.m,e[0],x.me).why||'Ce coup laisse passer la bonne occasion.'} Chances de gain : ${pct(w)}, contre ${pct(w0)} avec ${s0.san}.`;show();
+  }
+  const pass=async f=>{const z=flipTurn(f),e=await evAt(z);return live()&&e[0].pv[0]?{z,e:e[0],L:lesson(z,e[0].pv.slice(0,3),x.me)}:null};
+  if(!c.inCheck()){const r=await pass(x.base);if(!live())return;const b=r&&r.L.length&&balance(r.z,r.L.slice(0,1),x.me);
+    if(b&&(b.mat===false||b.d<=-2||r.e.mate>0&&r.e.mate<4))W.danger=`Avant ton coup, l’adversaire menaçait ${r.L[0].san}${says(r.L[0])}${r.e.mate>1?` C’était le début d’un mat en ${r.e.mate}.`:''}`}
+  if(!/[+#]/.test(m0.san)){const r=await pass(m0.after);if(!live())return;const b=r&&r.L.length&&balance(r.z,r.L.slice(0,1),x.me);
+    if(b&&(b.mat||b.d>=2||r.e.mate>0&&r.e.mate<4))W.threat=`Après ${s0.san}, tu menaces ${r.L[0].san}${/^c’est/.test(r.L[0].pick[0]||'')?' : '+r.L[0].pick[0]:r.L[0].pick.length?' : ce coup '+r.L[0].pick[0]:''}.${r.e.mate>1?` C’est le début d’un mat en ${r.e.mate}.`:''} L’adversaire est donc obligé de réagir.`}
+  W.busy=false;show();
+  function show(){if(!x.free)drawEx()}
 }
 async function answer(x,m){
   const u=toUci(m),fen=x.fen,good=x.sol[x.step];let ok=u===good||(x.type==='pz'&&new Chess(m.after).isCheckmate()),ev=null;
@@ -4045,15 +4116,7 @@ async function answer(x,m){
     if(x.step>=x.sol.length||new Chess(x.fen).isGameOver())return finish(x,true,m);
     x.msg=`Oui. ${lesson(fen,[u],x.me)[0].text} Et ensuite ?`;x.hint=0;drawEx();setTimeout(()=>{if(T?.x!==x)return;advance(x,x.sol[x.step-1]);x.wait=false;drawEx()},450);return;
   }
-  x.tries++;x.bad=true;x.wait=false;const R=refute(m,ev?.[0],x.me);x.fail={fen,u:R.u,san:fr(m.san),why:((ignored(fen,good,m)+R.why)||'Ce coup laisse passer la bonne occasion.')+(ev&&!/mat en/.test(R.why)?` Il te resterait ${Math.round(100*(x.me==='w'?win(ev[0],turn(m.after)):1-win(ev[0],turn(m.after))))} % de chances de gain.`:'')};drawEx();
-}
-/* Après l'exercice : l'élève essaie n'importe quelle idée */
-function tryFree(x){x.free={fen:x.base,res:null};x.hl=[];x.sel=null;drawEx()}
-async function judge(x,m){
-  x.free.fen=m.after;x.hl=[m.from,m.to];x.move=m;x.wait=true;x.free.res={h:fr(m.san),t:'Je regarde…'};drawEx();
-  const best=x.type==='own'?x.e.g.ev[x.e.i]:(x.ev0??=await evalPos(x.base)),ev=await evalPos(m.after);if(T?.x!==x||!x.free)return;
-  const me=v=>x.me==='w'?v:1-v,w0=me(win(best[0],x.me)),w1=me(win(ev[0],turn(m.after))),d=w0-w1,own=lesson(x.base,[toUci(m)],x.me)[0],R=refute(m,ev[0],x.me);
-  x.wait=false;const good=d<=.03;x.free.res={h:`${fr(m.san)} : ${good?'bonne idée':d<=.08?'jouable, mais il y a mieux':'ça ne marche pas'}`,c:good?'best':d<=.08?'good':d<=.2?'mistake':'blunder',t:`${own.pick.length?/^c’est/.test(own.pick[0])?CAP(own.pick.join('. ')):'Ton coup '+own.pick[0]:'Un coup sans menace immédiate'}.${good?'':' Mais '+(R.why?R.why[0].toLowerCase()+R.why.slice(1):'le meilleur coup obtient davantage.')}`,p:`Chances de gain : ${Math.round(w1*100)} %, contre ${Math.round(w0*100)} % avec le meilleur coup.`,u:good?null:R.u};drawEx();
+  x.tries++;x.bad=true;x.wait=false;x.wrongs.push(m);const R=refute(m,ev?.[0],x.me);x.fail={fen,m,u:R.u,san:fr(m.san),why:((ignored(fen,good,m)+R.why)||'Ce coup laisse passer la bonne occasion.')+(ev&&!/mat en/.test(R.why)?` Il te resterait ${Math.round(100*(x.me==='w'?win(ev[0],turn(m.after)):1-win(ev[0],turn(m.after))))} % de chances de gain.`:'')};drawEx();
 }
 /* Trois indices : une question, la pièce, puis le coup */
 function hint(x){x.hint++;x.helped=true;if(x.fail)badMove(x);const u=x.sol[x.step];x.sel=null;x.hl=x.hint>2?[u.slice(0,2),u.slice(2,4)]:x.hint>1?[u.slice(0,2)]:x.hl;
@@ -4065,33 +4128,32 @@ function finish(x,ok,m){
   const d=tr.log[today()]??=[0,0];d[1]++;if(first)d[0]++;const h=tr.th[x.k]??=[0,0];h[1]++;if(first)h[0]++;
   if(x.type==='own'){const s=tr.it[ownId(x.e)]??={l:0};s.l=first?s.l+1:0;s.d=Date.now()+(first?[1,3,7,21,60][Math.min(4,s.l-1)]:.4)*DAY}
   else{const e=1/(1+10**((x.p[3]-tr.r)/400));tr.r=Math.round(Math.max(400,Math.min(2600,tr.r+40*((first?1:0)-e))));tr.seen.push(x.p[0]);if(tr.seen.length>2000)tr.seen.splice(0,500)}
-  saveTr();drawEx();
+  saveTr();drawEx();explainMore(x);
 }
 
 /* ---------- affichage ---------- */
 /* Textes de la leçon, calculés une seule fois */
 function texts(x){
-  const V=verdict(x.base,x.steps,x.me,true),key=keyIdea(x.steps);let mineTxt='';
-    if(x.type==='own'){const{g,i}=x.e,R=refute(g.moves[i],g.ev[i+1][0],x.me);mineTxt=`<h3>Pourquoi ${esc(fr(g.moves[i].san))} ne marchait pas</h3><p>${esc((ignored(x.base,g.ev[i][0].pv[0],g.moves[i])+R.why)||'Ce coup laissait passer une meilleure occasion.')} ${/Résultat/.test(R.why)?'':`Surtout, tu passais à côté de ${esc(fr(play(x.base,g.ev[i][0].pv[0]).san))}. `}Tes chances de gain sont passées de ${Math.round(x.e.before*100)} % à ${Math.round(x.e.after*100)} %.</p>`}
-  return{V,key,mineTxt};
+  const V=verdict(x.base,x.steps,x.me,true),key=keyIdea(x.steps);  return{V,key};
 }
 function drawEx(){
   const x=T.x,W=WEAK[x.k],b=$('tboard');let head,intro='';
   if(x.type==='own'){const{g,i}=x.e,op=g[x.me==='w'?'black':'white'].username;head='Ta partie contre '+esc(op);intro=`Coup ${g.fens[i].split(' ')[5]}. Tu avais joué <b>${esc(fr(g.moves[i].san))}</b>, et tes chances de gain sont passées de ${Math.round(x.e.before*100)} % à ${Math.round(x.e.after*100)} %. Trouve mieux.`}
   else{head='Exercice ciblé';intro=`Trouve le meilleur coup pour les ${x.me==='w'?'Blancs':'Noirs'}${x.sol.length>1?', puis continue jusqu’au bout':''}.`}
   let body;
-  if(x.done&&x.free){const R=x.free.res;
-    body=`<h2>${R?.c?badge(R.c):''}<span>${R?esc(R.h):'Teste ton idée'}</span></h2><p role="status">${R?esc(R.t):'Joue le coup que tu veux depuis la position de départ : je te dis ce qu’il vaut et pourquoi.'}</p>${R?.p?`<p class="pv">${R.p}</p>`:''}<div class="acts"><button data-t="back">Revenir à la leçon</button><button class="go" data-t="next">Suivant</button></div>`;
+  if(x.free){body=freeBody(x);
   }else if(x.done){
-    const last=T.k===T.list.length-1,{V,key,mineTxt}=x.txt;
+    const last=T.k===T.list.length-1,{V,key}=x.txt,W=x.more||{alts:[]};
     body=`<h2>${badge(x.ok?'best':x.tries?'mistake':'good')}<span>${x.ok?'Trouvé du premier coup':x.tries?'On regarde ensemble':'Trouvé avec un indice'}</span></h2>
-<h3>Pourquoi ça marche</h3><div class="steps">${x.steps.map((s,i)=>`<button data-t="step" data-i="${i}" class="${i===x.view?'on':''}${s.mine?'':' op'}"><b>${s.no} ${esc(s.san)}</b><span>${esc(s.text)}</span></button>`).join('')}</div>
+${W.danger?`<h3>Le problème à régler</h3><p>${esc(W.danger)}</p>`:''}<h3>Pourquoi ça marche</h3><div class="steps">${x.steps.map((s,i)=>`<button data-t="step" data-i="${i}" class="${i===x.view?'on':''}${s.mine?'':' op'}"><b>${s.no} ${esc(s.san)}</b><span>${esc(s.text)}</span></button>`).join('')}</div>
 <div class="walk"><button data-t="prev" aria-label="Étape précédente" ${x.view<0?'disabled':''}>◀</button><button data-t="fwd" aria-label="Étape suivante" ${x.view>=x.steps.length-1?'disabled':''}>▶</button><button class="go" data-t="next">${last?'Résultat':'Suivant'}</button></div>
 <p>${V?`<b>${V}</b> `:''}${x.type==='own'&&!V.includes('mat')?`Avec ce coup, tes chances de gain sont de ${Math.round(x.e.before*100)} %.`:''}</p>
-${mineTxt}<h3>À repérer la prochaine fois</h3><p>${LESSON[key]||'Quand aucune capture ni menace ne saute aux yeux, cherche ta pièce la moins utile et améliore-la.'}</p>
-<div class="acts"><button data-t="free">Et si je joue autre chose ?</button><a class="btn alt2" data-t="askex" href="https://claude.ai/new" target="_blank" rel="noopener">Demander au prof</a>${x.type==='own'?'<button data-t="see">Revoir la partie</button>':''}</div>`;
-  }else if(x.fail)body=`<h2>${badge('mistake')}<span>Pas ${esc(x.fail.san)}</span></h2><p role="status">${esc(x.fail.why)}</p><p class="pv">La flèche rouge montre sa réponse.</p><div class="acts"><button class="go" data-t="retry">Réessayer</button><button data-t="hint">Indice</button><button data-t="sol">Explique-moi la solution</button></div>`;
-  else body=`<h2>${head}</h2><p>${intro}</p>${x.msg?`<p class="tipbox" role="status">${esc(x.msg)}</p>`:''}<div class="acts"><button data-t="hint" ${x.wait||x.hint>2?'disabled':''}>${x.hint?'Autre indice':'Indice'}</button><button data-t="sol" ${x.wait?'disabled':''}>Explique-moi</button></div>`;
+${W.threat?`<h3>Ce que ce coup prépare</h3><p>${esc(W.threat)}</p>`:''}
+${W.alts.length?`<h3>Pourquoi pas un autre coup ?</h3><div class="steps alts">${W.alts.map((a,i)=>`<button data-t="alt" data-i="${i}"><b>${esc(a.san)}</b><span>${a.tag?`<small>${a.tag}</small>`:''}${a.t?esc(a.t):'Je regarde…'}<i>Le jouer pour voir</i></span></button>`).join('')}</div>`:''}
+<h3>À repérer la prochaine fois</h3><p>${LESSON[key]||'Quand aucune capture ni menace ne saute aux yeux, cherche ta pièce la moins utile et améliore-la.'}</p>
+<div class="acts"><button class="go" data-t="free">Tester mes idées</button><a class="btn alt2" data-t="askex" href="https://claude.ai/new" target="_blank" rel="noopener">Demander au prof</a>${x.type==='own'?'<button data-t="see">Revoir la partie</button>':''}</div>`;
+  }else if(x.fail)body=`<h2>${badge('mistake')}<span>Pas ${esc(x.fail.san)}</span></h2><p role="status">${esc(x.fail.why)}</p><p class="pv">La flèche rouge montre sa réponse.</p><div class="acts"><button class="go" data-t="cont">Continuer pour voir</button><button data-t="retry">Réessayer</button><button data-t="hint">Indice</button><button data-t="sol">Explique-moi la solution</button></div>`;
+  else body=`<h2>${head}</h2><p>${intro}</p>${x.msg?`<p class="tipbox" role="status">${esc(x.msg)}</p>`:''}<div class="acts"><button data-t="hint" ${x.wait||x.hint>2?'disabled':''}>${x.hint?'Autre indice':'Indice'}</button><button data-t="sol" ${x.wait?'disabled':''}>Explique-moi</button><button data-t="free" ${x.wait?'disabled':''}>Tester une idée</button></div>`;
   body=body.replace(/ ([?!:;%»])/g,'\u00a0$1').replace(/« /g,'«\u00a0');
   if(!b){$('train').innerHTML='<div id="ex"><div class="exh"><button data-t="quit">Quitter</button><div id="dots" role="img"></div></div><div class="exg"><div class="board" id="tboard"></div><div class="card" id="tcard"></div></div></div>'}
   $('dots').setAttribute('aria-label',`Exercice ${T.k+1} sur ${T.list.length}`);
@@ -4099,7 +4161,7 @@ ${mineTxt}<h3>À repérer la prochaine fois</h3><p>${LESSON[key]||'Quand aucune 
   $('tcard').innerHTML=body;
   let fen=x.fen,hl=x.hl,arrow=x.hint>2?x.sol[x.step]:null,bad=false,c='#ffd60a',mv=x.move;
   if(x.fail){arrow=x.fail.u;bad=true;c='#e23b36'}
-  else if(x.free){fen=x.free.fen;arrow=x.free.res?.u;bad=true}
+  else if(x.free){const F=x.free,z=F.log[F.i];fen=freeFen(F);arrow=F.best?.u;mv=z?.m;hl=z?[z.m.from,z.m.to]:[];if(z?.bad&&z.mine)c='#e23b36'}
   else if(x.done){const s=x.steps[x.view];fen=s?s.fen:x.base;hl=s?[s.m.from,s.m.to]:[];mv=s?.m;c=s&&!s.mine?'#ffd60a':'#2fa84f';arrow=s?null:x.line[0]}
   const[h,e]=grid(fen,{flip:x.me==='b',sel:x.sel,hl,c,arrow,bad}),B=$('tboard');
   if(x.html!==h+e){patch(B,h,e);if(mv&&x.shown!==mv&&new Chess(fen).get(mv.to)?.color===mv.color)glide(B,mv.from,mv.to);x.shown=mv;x.html=h+e}
@@ -4145,7 +4207,9 @@ $('train').onclick=e=>{
   const s=e.target.closest('#tboard [data-s]');if(s&&T)return tapEx(s.dataset.s);
   const b=e.target.closest('[data-t]');if(!b||b.disabled)return;const x=T?.x;
   ({start:()=>startSession(),again:()=>startSession(),only:()=>startSession(b.dataset.k),set:()=>$('set').showModal(),quit:()=>{T=null;$('train').innerHTML='';drawTrain();pump()},
-    hint:()=>hint(x),sol:()=>giveUp(x),retry:()=>{badMove(x);drawEx()},step:()=>{x.view=+b.dataset.i;drawEx()},prev:()=>{x.view--;drawEx()},fwd:()=>{x.view++;drawEx()},free:()=>tryFree(x),back:()=>{x.free=null;x.hl=[];x.sel=null;drawEx()},askex:()=>{const t=exText(x);b.href='https://claude.ai/new?q='+encodeURIComponent(t);try{navigator.clipboard.writeText(t).catch(()=>{})}catch{}},next:()=>{if(T.k===T.list.length-1)return endSession();T.k++;loadEx()},see:()=>showGame(x.e),
+    hint:()=>hint(x),sol:()=>giveUp(x),retry:()=>{badMove(x);drawEx()},step:()=>{x.view=+b.dataset.i;drawEx()},prev:()=>{x.view--;drawEx()},fwd:()=>{x.view++;drawEx()},free:()=>{openFree(x,x.done?x.base:x.fen);drawEx();$('tboard').scrollIntoView({block:'nearest'})},
+    cont:()=>{const m=x.fail.m;openFree(x,m.before);playFree(x,m)},alt:()=>{const m=x.more.alts[b.dataset.i].m,c=new Chess(x.base);openFree(x,x.base);playFree(x,c.move({from:m.from,to:m.to,promotion:m.promotion}));scrollTo({top:0,behavior:'smooth'})},
+    undo:()=>undoFree(x),best:()=>bestFree(x),fstep:()=>{x.free.i=+b.dataset.i;x.free.best=null;x.sel=null;drawEx()},back:()=>{x.free=null;x.hl=[];x.sel=null;drawEx()},askex:()=>{const t=exText(x);b.href='https://claude.ai/new?q='+encodeURIComponent(t);try{navigator.clipboard.writeText(t).catch(()=>{})}catch{}},next:()=>{if(T.k===T.list.length-1)return endSession();T.k++;loadEx()},see:()=>showGame(x.e),
     eg:()=>showGame([...profile().L.find(w=>w.k===b.dataset.k).E].sort((a,b)=>b.loss-a.loss)[0]),
     coach:()=>{const t=coachText();b.href='https://claude.ai/new?q='+encodeURIComponent(t);try{navigator.clipboard.writeText(t).catch(()=>{})}catch{}}})[b.dataset.t]?.();
 };
