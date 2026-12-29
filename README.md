@@ -2,7 +2,8 @@
 
 Récupère les parties publiques d'un joueur Chess.com et les analyse avec Stockfish, directement dans le navigateur.
 
-- Page : `index.html` (tout est dedans)
+- Page : `index.html` et `app.js` ; moteur dans `engine/`, chargé à part et gardé en cache par `sw.js`
+- À ouvrir depuis un serveur web (GitHub Pages, ou `python3 -m http.server`), pas par double-clic
 - Reconstruire après une modification dans `src/` : `node src/build.js`
 
 Les pièces sont dessinées pour ce projet (`node src/pieces.js`).

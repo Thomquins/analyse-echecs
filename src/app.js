@@ -20,12 +20,11 @@ const toUci=m=>m.from+m.to+(m.promotion||'');
 
 /* ---------- moteur ---------- */
 let worker,waiter,lines={};
+/* Démarré seulement quand une position reste à calculer : rien à charger si tout est déjà analysé */
 function boot(){
-  /* Le binaire voyage dans le worker : ainsi la page marche aussi ouverte par double-clic (file://) */
-  const pre='{const s=atob("'+$('sfwasm').textContent.trim()+'"),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);self.fetch=async()=>new Response(u,{headers:{"content-type":"application/wasm"}})}\n';
-  const j=URL.createObjectURL(new Blob([pre,$('sfjs').textContent],{type:'text/javascript'}));$('sfwasm').remove();
-  worker=new Worker(j+'#sf.wasm');
-  worker.onerror=e=>say("Le moteur d'analyse n'a pas démarré : "+(e.message||'navigateur trop ancien'),true);
+  const u=f=>new URL(f,location.href).href;
+  worker=new Worker(u(FILES.engine)+'#'+encodeURIComponent(u(FILES.wasm)));
+  worker.onerror=e=>say("Le moteur d'analyse n'a pas démarré : "+(e.message||'vérifie ta connexion'),true);
   worker.onmessage=({data})=>{
     if(typeof data!=='string')return;
     if(data.startsWith('info')&&data.includes(' pv ')&&!/(upper|lower)bound/.test(data)){
@@ -35,7 +34,7 @@ function boot(){
   };
   worker.postMessage('uci');worker.postMessage('setoption name MultiPV value 2');worker.postMessage('setoption name Hash value 32');
 }
-const search=(g,i,depth)=>new Promise(r=>{lines={};waiter=r;
+const search=(g,i,depth)=>new Promise(r=>{if(!worker)boot();lines={};waiter=r;
   worker.postMessage(`position fen ${g.fens[0]}${i?' moves '+g.moves.slice(0,i).map(toUci).join(' '):''}`);
   worker.postMessage(`go depth ${depth} movetime ${depth*250}`)});
 
@@ -48,10 +47,16 @@ function parse(g){
   const h=c.getHeaders();g.white??={username:h.White||'Blancs',rating:h.WhiteElo};g.black??={username:h.Black||'Noirs',rating:h.BlackElo};
   g.result=h.Result||'*';
   g.ev=store.get('ev:'+level+':'+g.id)||[];
-  g.bk=[];g.opening='';let on=true;
-  for(let i=1;i<g.fens.length;i++){const b=BOOK[key(g.fens[i])];on=on&&b!==undefined;g.bk[i]=on;if(b)g.opening=b}
+  return theory(g);
+}
+/* Ouvertures : fichier à part, appliqué dès qu'il arrive */
+let BOOK={};
+function theory(g){
+  g.bk=[];g.opening='';g.an=null;let on=true;
+  for(let i=1;i<g.fens.length&&(on||i<40);i++){const b=BOOK[key(g.fens[i])];on=on&&b!==undefined;g.bk[i]=on;if(b)g.opening=b}
   return g;
 }
+fetch(FILES.book).then(r=>r.json()).then(b=>{BOOK=b;for(const g of new Set([...games,cur]))if(g?.fens){theory(g);g.th=null}render()}).catch(()=>{});
 /* Ce que montre l'échiquier : la partie, ou une variante essayée (ex) */
 const view=()=>ex?[ex.g,ex.ply]:[cur,ply];
 function variant(from,ucis=[]){
@@ -73,7 +78,7 @@ async function pump(){
     const auto=games.slice(0,10),g=[ex?.g,cur,...auto].find(x=>x&&!x.bad&&!(x.fens&&done(x)));
     if(!g)break;
     try{parse(g)}catch{g.bad=true;continue}
-    if(done(g)){renderList();drawTips();continue}
+    if(done(g)){renderList();drawTips();await new Promise(r=>setTimeout(r));continue}
     let i=0;while(g.ev[i])i++;
     const lv=level,f=g.fens[i],res=terminal(g,i)||await search(g,i,lv);
     if(lv!==level||g.fens[i]!==f)continue;
@@ -109,6 +114,8 @@ function sacrifice(m,after){
   for(const q of c.board().flat())if(q&&q.color===m.color&&!'pk'.includes(q.type)&&q.square!==m.to&&exchange(after,q.square)-gain>=2)return'laisse';
   return null;
 }
+/* Évite de refaire ce calcul à chaque nouvelle position analysée */
+function sacCache(g,i){const f=g.fens[i+1],c=(g.sc??=[]);if(c[i]?.f!==f)c[i]={f,v:sacrifice(g.moves[i],f)};return c[i].v}
 /* Une position vaut au moins ce que donne le coup joué ensuite : corrige les gains que le moteur n'a vus qu'un coup plus tard.
    V : chances des Blancs. S : position dont vient l'évaluation. */
 function refine(g){
@@ -137,7 +144,7 @@ function analyse(g){
     const prev=mv[i-1],recap=i&&g.moves[i-1].captured&&g.moves[i-1].to===m.to;let c,sac=null;
     if(g.bk[i+1])c='book';
     else if(!A[1]&&isBest)c='forced';
-    else if(loss<=.02&&after>=.45&&(second===null||second<.97)&&(sac=sacrifice(m,g.fens[i+1]))&&(sac==='joue'||isBest))c='brilliant';
+    else if(loss<=.02&&after>=.45&&(second===null||second<.97)&&(sac=sacCache(g,i))&&(sac==='joue'||isBest))c='brilliant';
     else if(isBest)c=second!==null&&before-second>=.15&&!recap?'great':'best';
     else if(loss<=.02)c='excellent';else if(loss<=.05)c='good';
     else if(loss>.1&&prev&&prev.loss>.1&&after>=.4)c='miss';
@@ -189,12 +196,12 @@ const TIPS={
   milieu:['Tes erreurs viennent surtout du milieu de partie','Compare toujours deux coups possibles avant de choisir : échecs, prises, puis menaces.'],
   finale:['Tes erreurs viennent surtout de la finale','Active ton roi et pousse tes pions passés. Quelques finales de base rapportent vite des points.']};
 function drawTips(){
-  if(!cur)return;const g=cur;if(!done(g)){$('tips').innerHTML='<h2>Conseils</h2><p>Ils arrivent dès que l’analyse est finie.</p>';return}
+  if(!cur||$('tips').hidden)return;const g=cur;if(!done(g)){$('tips').innerHTML='<h2>Conseils</h2><p>Ils arrivent dès que l’analyse est finie.</p>';return}
   const t=themes(g,mine(g)),keys=Object.keys(TIPS).filter(k=>t[k].length),main=keys.filter(k=>!['ouverture','milieu','finale'].includes(k)),ph=keys.filter(k=>['ouverture','milieu','finale'].includes(k)).sort((a,b)=>t[b].length-t[a].length)[0];
   const pick=[...main.slice(0,3),...(ph&&main.length<3?[ph]:[])];
   let h='<h2>Conseils pour cette partie</h2>'+(pick.map(k=>`<p><b>${TIPS[k][0]}.</b> ${TIPS[k][1]}</p><p>${t[k].slice(0,5).map(i=>`<button data-p="${i+1}">${g.fens[i].split(' ')[5]}${g.moves[i].color==='w'?'.':'…'} ${esc(fr(g.moves[i].san))}</button>`).join(' ')}</p>`).join('')||'<p>Aucune erreur notable de ta part. Belle partie.</p>');
   const L=user?games.filter(x=>x.tc!=='PGN'&&x.end&&done(x)):[];
-  if(L.length>=3){const n={};for(const x of L){x.th??={};const q=x.th[level]??=themes(x,mine(x));for(const k in q)n[k]=(n[k]||0)+q[k].length}
+  if(L.length>=3){const n={};for(const x of L){x.th||={};const q=x.th[level]??=themes(x,mine(x));for(const k in q)n[k]=(n[k]||0)+q[k].length}
     const top=Object.keys(n).filter(k=>n[k]&&!['ouverture','milieu','finale'].includes(k)).sort((a,b)=>n[b]-n[a])[0];
     if(top)h+=`<h2>Ta priorité du moment</h2><p>Sur tes ${L.length} dernières parties analysées, ce qui revient le plus : <b>${TIPS[top][0].toLowerCase()}</b> (${n[top]} fois). ${TIPS[top][1]}</p>`}
   $('tips').innerHTML=h;
@@ -292,6 +299,7 @@ function drawSum(){
   $('graph').innerHTML=(pts.length?`<path fill="#f5f5f7" d="M0 100L${pts.map(p=>p.join(' ')).join('L')}L${pts.at(-1)[0]} 100Z"/>`:'')+`<path d="M0 50H100M${X(ply)} 0V100" stroke="#0a84ff" stroke-width="1.5" fill="none" vector-effect="non-scaling-stroke"/>`+
     an.map((m,i)=>['mistake','blunder','miss','brilliant','great'].includes(m.c)?`<path d="M${pts[i+1][0]} ${pts[i+1][1]}h.001" stroke="${CL[m.c][2]}" stroke-width="9" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`:'').join('');
   $('counts').innerHTML=Object.keys(CL).map(c=>{const q=k=>an.filter((m,i)=>m.c===c&&g.moves[i].color===k).length,w=q('w'),b=q('b');const n=x=>`<td${x?'':' class="z"'}>${x}</td>`;return`<tr>${n(w)}<td>${badge(c)}${CL[c][0]}</td>${n(b)}</tr>`}).join('');
+  if($('mv').hidden)return;
   let h='',num=+g.fens[0].split(' ')[5];
   g.moves.forEach((m,i)=>{if(m.color==='w'||!i)h+=`<span>${num}.</span>`;if(!i&&m.color==='b')h+='<span>…</span>';
     h+=`<button data-p="${i+1}" class="${ply===i+1?'on':''}">${an[i]?badge(an[i].c):''}${esc(fr(m.san))}</button>`;if(m.color==='b')num++});
@@ -314,9 +322,13 @@ function stop(){clearInterval(timer);timer=null;playing()}
 /* ---------- Chess.com ---------- */
 const TC={bullet:'Bullet',blitz:'Blitz',rapid:'Rapide',daily:'Différé'};let loading=false;
 async function api(u){const r=await fetch(u,{cache:'no-cache'});if(!r.ok)throw Object.assign(new Error(r.status),{status:r.status});return r.json()}
+/* Dernières parties gardées sur l'appareil : affichées tout de suite au rechargement */
+const slim=p=>({username:p.username,rating:p.rating,result:p.result});
+const keep=()=>store.set('games',{u:user,g:games.filter(g=>g.end).map(g=>({id:g.id,pgn:g.pgn,white:slim(g.white),black:slim(g.black),end:g.end,tc:g.tc}))});
+function recall(){const k=store.get('games');if(k?.u!==user||!k.g?.length)return false;games=k.g;open(games[0]);return true}
 async function load(first){
   if(!user||loading)return;loading=true;const who=user;
-  if(first)say('Récupération de tes parties…');
+  if(first)say(games.length?'Mise à jour…':'Récupération de tes parties…');
   try{
     const {archives}=await api(`https://api.chess.com/pub/player/${encodeURIComponent(who.toLowerCase())}/games/archives`);
     let raw=[];for(const u of archives.slice(-6).reverse()){raw=raw.concat((await api(u)).games.filter(g=>g.rules==='chess'&&g.pgn).reverse());if(raw.length>=30||!first&&raw.length)break}
@@ -324,20 +336,21 @@ async function load(first){
     raw.sort((a,b)=>b.end_time-a.end_time);
     const old=new Map(games.map(g=>[g.id,g])),fresh=raw.map(g=>({id:g.uuid||g.url,pgn:g.pgn,white:g.white,black:g.black,end:g.end_time,tc:TC[g.time_class]||g.time_class})).filter(g=>!old.has(g.id));
     games=[...fresh,...games].sort((a,b)=>(b.end||0)-(a.end||0)).slice(0,30);
+    if(fresh.length)keep();
     if(!games.length)say('Aucune partie trouvée pour ce pseudo.');
     else say(`${who} · à jour à ${new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}`);
-    if(fresh.length&&(first||!retry&&!ex&&document.activeElement!==$('q')))open(games[0]);else renderList();
+    if(fresh.length&&((first&&!ply)||!retry&&!ex&&document.activeElement!==$('q')))open(games[0]);else renderList();
     pump();
   }catch(e){say(e.status===404?"Chess.com ne connaît pas ce pseudo.":e.status===429?'Chess.com demande de ralentir. Nouvel essai dans une minute.':'Chess.com ne répond pas (connexion coupée, ou accès refusé par sa protection anti-robots). Nouvel essai dans une minute.',true)}
   finally{loading=false;if(who!==user)load(true)}
 }
 
 /* ---------- commandes ---------- */
-$('f').onsubmit=e=>{e.preventDefault();const u=$('user').value.trim().replace(/^.*\/member\//,'').replace(/^@/,'');if(!u)return;user=u;$('user').value=u;$('user').blur();$('set').close();store.set('user',u);games=[];load(true)};
+$('f').onsubmit=e=>{e.preventDefault();const u=$('user').value.trim().replace(/^.*\/member\//,'').replace(/^@/,'');if(!u)return;user=u;$('user').value=u;$('user').blur();$('set').close();store.set('user',u);games=[];recall();load(true)};
 $('refresh').onclick=()=>{$('set').close();load(!games.length)};
 $('pgn').oninput=()=>$('pgn').setCustomValidity('');
 $('gear').onclick=()=>$('set').showModal();$('close').onclick=()=>$('set').close();$('set').onclick=e=>{if(e.target===$('set'))$('set').close()};
-const tab=id=>{for(const t of $('tabs').children){const on=t.id===id;t.setAttribute('aria-selected',on);t.tabIndex=on?0:-1;$(t.getAttribute('aria-controls')).hidden=!on}if(cur)drawSum()};
+const tab=id=>{for(const t of $('tabs').children){const on=t.id===id;t.setAttribute('aria-selected',on);t.tabIndex=on?0:-1;$(t.getAttribute('aria-controls')).hidden=!on}if(cur){drawSum();drawTips()}};
 $('tabs').onclick=e=>{const t=e.target.closest('[role=tab]');if(t)tab(t.id)};
 $('tabs').onkeydown=e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(!d)return;e.stopPropagation();const L=[...$('tabs').children],t=L[(L.indexOf(document.activeElement)+d+4)%4];tab(t.id);t.focus()};
 $('lvl').onchange=e=>{level=+e.target.value;ex=sel=null;store.set('lvl',level);for(const g of games.concat(cur||[]))if(g.fens){g.ev=store.get('ev:'+level+':'+g.id)||[];g.an=null}render();pump()};
@@ -378,8 +391,8 @@ $('board').onclick=e=>{const s=e.target.closest('[data-s]')?.dataset.s;if(!cur||
 /* ---------- démarrage ---------- */
 level=store.get('lvl')||14;$('lvl').value=level;user=store.get('user')||'';$('user').value=user;
 const demo={id:'demo',tc:'Exemple',pgn:'[White "Paul Morphy"]\n[Black "Duc de Brunswick"]\n[Result "1-0"]\n\n1. e4 e5 2. Nf3 d6 3. d4 Bg4 4. dxe5 Bxf3 5. Qxf3 dxe5 6. Bc4 Nf6 7. Qb3 Qe7 8. Nc3 c6 9. Bg5 b5 10. Nxb5 cxb5 11. Bxb5+ Nbd7 12. O-O-O Rd8 13. Rxd7 Rxd7 14. Rd1 Qe6 15. Bxd7+ Nxd7 16. Qb8+ Nxb8 17. Rd8# 1-0'};
-boot();
-if(user)load(true);else{open(demo);say('Exemple : entre ton pseudo pour voir tes parties');$('set').showModal()}
+if(user){recall();load(true)}else{open(demo);say('Exemple : entre ton pseudo pour voir tes parties');$('set').showModal()}
 setInterval(()=>{if(!document.hidden)load(false)},60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load(false)});
+if('serviceWorker'in navigator&&location.protocol!=='file:')addEventListener('load',()=>setTimeout(()=>navigator.serviceWorker.register('sw.js').catch(()=>{}),1500));
 }
