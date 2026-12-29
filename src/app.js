@@ -36,7 +36,7 @@ function boot(){
 }
 const search=(g,i,depth)=>new Promise(r=>{if(!worker)boot();lines={};waiter=r;
   worker.postMessage(`position fen ${g.fens[0]}${i?' moves '+g.moves.slice(0,i).map(toUci).join(' '):''}`);
-  worker.postMessage(`go depth ${depth} movetime ${depth*250}`)});
+  worker.postMessage(`go depth ${depth} movetime ${depth===12?900:depth*250}`)});
 
 /* ---------- parties ---------- */
 let games=[],cur=null,ply=0,flip=false,retry=null,ex=null,sel=null,timer=null,user='',level=14,busy=false;
@@ -73,17 +73,19 @@ const done=g=>g.fens&&g.ev.filter(Boolean).length===g.fens.length;
 /* Résultat d'une position finale, sinon null */
 function terminal(g,i){const c=new Chess(g.fens[i]);if(c.isCheckmate())return[{mate:0,pv:[]}];if(c.isStalemate()||c.isInsufficientMaterial())return[{cp:0,pv:[]}];return null}
 /* Évaluation à la demande (exercices), prioritaire sur l'analyse des parties */
-const jobs=[];
-const evalPos=fen=>new Promise(cb=>{jobs.push({id:'job',tmp:true,cb,fens:[fen],moves:[],ev:[]});pump()});
+const jobs=[];let running=null,aborted=false;
+const evalPos=fen=>new Promise(cb=>{jobs.push({id:'job',tmp:true,cb,fens:[fen],moves:[],ev:[]});if(waiter&&running&&!running.cb&&!aborted){aborted=true;worker.postMessage('stop')}pump()});
 async function pump(){
   if(busy)return;busy=true;
   try{for(;;){
-    const auto=games.slice(0,mode==='train'?30:10),g=[jobs[0],ex?.g,cur,...auto].find(x=>x&&!x.bad&&!(x.fens&&done(x)));
+    /* pendant une séance, le téléphone est réservé aux exercices */
+    const auto=mode==='train'?T?[]:[cur,...games.slice(0,30)]:[ex?.g,cur,...games.slice(0,10)],g=[jobs[0],...auto].find(x=>x&&!x.bad&&!(x.fens&&done(x)));
     if(!g)break;
     try{parse(g)}catch{g.bad=true;continue}
     if(done(g)){renderList();drawTips();drawTrain();await new Promise(r=>setTimeout(r));continue}
     let i=0;while(g.ev[i])i++;
-    const lv=level,f=g.fens[i],res=terminal(g,i)||await search(g,i,lv);
+    const lv=level,f=g.fens[i],fin=terminal(g,i);running=g;const res=fin||await search(g,i,g.cb?12:lv);running=null;
+    if(aborted){aborted=false;if(!g.cb&&!fin)continue}
     if(lv!==level||g.fens[i]!==f)continue;
     g.ev[i]=res.length?res:[{cp:0,pv:[]}];g.an=null;
     if(g.cb){if(done(g)){jobs.shift();g.cb(g.ev[0])}continue}
@@ -105,10 +107,11 @@ const turn=f=>f.split(' ')[1];
 function win(l,t){let p;if(l.mate!==undefined)p=l.mate>0?1:0;else p=1/(1+Math.exp(-0.00368208*l.cp));return t==='w'?p:1-p}
 function evalText(l,t){const s=t==='w'?1:-1;if(l.mate!==undefined)return l.mate===0?(t==='w'?'0-1':'1-0'):(l.mate*s>0?'+':'-')+'M'+Math.abs(l.mate);const v=l.cp*s/100;return(v>0?'+':'')+v.toFixed(1)}
 /* Gain net du camp au trait s'il prend sur la case sq, échanges compris */
-function exchange(fen,sq){
-  const c=new Chess(fen),v=c.get(sq);if(!v||v.color===c.turn())return 0;
-  const x=c.moves({verbose:true}).filter(m=>m.to===sq&&m.captured).sort((a,b)=>VAL[a.piece]-VAL[b.piece])[0];
-  return x?Math.max(0,VAL[v.type]-exchange(x.after,sq)):0;
+function exchange(pos,sq){
+  const c=typeof pos==='string'?new Chess(pos):pos,v=c.get(sq);if(!v||v.color===c.turn())return 0;
+  const A=c.attackers(sq,c.turn()).map(s=>[VAL[c.get(s).type]||99,s]).sort((a,b)=>a[0]-b[0]);
+  for(const[,from]of A){try{c.move({from,to:sq,promotion:'q'})}catch{continue}const r=Math.max(0,VAL[v.type]-exchange(c,sq));c.undo();return r}
+  return 0;
 }
 /* Sacrifice : la pièce jouée, ou une autre laissée en prise, coûte au moins 2 points de matériel net.
    Renvoie 'joue', 'laisse' ou null. */
@@ -229,15 +232,22 @@ function sanLine(fen,pv,n=5){const c=new Chess(fen),o=[];for(const u of pv.slice
 function say(t,err){$('status').textContent=t;$('status').className=err?'err':''}
 const mine=g=>g.black.username.toLowerCase()===user.toLowerCase()?'b':'w';
 /* Échiquier simple, pour les exercices */
-function grid(fen,{flip,sel,hl=[],c='#ffd60a',arrow}){
+function grid(fen,{flip,sel,hl=[],c='#ffd60a',arrow,bad}){
   const g=new Chess(fen),b=g.board(),to=new Set(sel?g.moves({square:sel,verbose:true}).map(m=>m.to):[]);let h='';
   for(let y=0;y<8;y++)for(let x=0;x<8;x++){const r=flip?7-y:y,f=flip?7-x:x,s='abcdefgh'[f]+(8-r),p=b[r][f];
     h+=`<button class="sq${(r+f)%2?' k':''}${hl.includes(s)?' hl':''}${sel===s?' sel':''}${to.has(s)?' to':''}" style="--c:${c}" data-s="${s}" tabindex="${p||to.has(s)?0:-1}" aria-label="${s}${p?' '+NOM[p.type]+(p.color==='w'?' blanc':' noir'):''}">${p?`<img alt="" src="${PIECES[p.color+p.type.toUpperCase()]}">`:''}${x===0?`<small class="r">${8-r}</small>`:''}${y===7?`<small class="f">${'abcdefgh'[f]}</small>`:''}</button>`}
-  return h+(arrow?arrowSvg(arrow,flip):'');
+  return[h,arrow?arrowSvg(arrow,flip,bad):''];
 }
-function arrowSvg(u,flip){
+/* Remplace seulement les cases modifiées : pas de clignotement ni d'images à redécoder */
+function patch(B,h,extra){
+  const C=h.split(/(?<=<\/button>)/),O=B.cells;
+  if(!O||B.children.length<64)B.innerHTML=h+extra;
+  else{C.forEach((x,i)=>{if(x!==O[i])B.children[i].outerHTML=x});if(extra!==B.extra){B.querySelector(':scope>svg')?.remove();B.insertAdjacentHTML('beforeend',extra)}}
+  B.cells=C;B.extra=extra;
+}
+function arrowSvg(u,flip,bad){
   const q=s=>{const X=s.charCodeAt(0)-97,Y=8-s[1];return flip?[7.5-X,7.5-Y]:[X+.5,Y+.5]},[a,b]=q(u.slice(0,2)),[d,e]=q(u.slice(2,4)),L=Math.hypot(d-a,e-b),ux=(d-a)/L,uy=(e-b)/L,x=d-ux*.35,y=e-uy*.35;
-  return`<svg viewBox="0 0 8 8"><g fill="#34a853" stroke="#34a853" stroke-linecap="round" opacity=".9"><line x1="${a}" y1="${b}" x2="${x}" y2="${y}" stroke-width=".16"/><path stroke="none" d="M${d} ${e}L${x-uy*.25} ${y+ux*.25}L${x+uy*.25} ${y-ux*.25}Z"/></g></svg>`;
+  return`<svg viewBox="0 0 8 8"><g fill="${bad?'#e23b36':'#34a853'}" stroke="${bad?'#e23b36':'#34a853'}" stroke-linecap="round" opacity=".9"><line x1="${a}" y1="${b}" x2="${x}" y2="${y}" stroke-width=".16"/><path stroke="none" d="M${d} ${e}L${x-uy*.25} ${y+ux*.25}L${x+uy*.25} ${y-ux*.25}Z"/></g></svg>`;
 }
 function glide(B,from,to){
   if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
@@ -263,7 +273,7 @@ function drawBoard(){
   if(e?.[0].pv[0]&&m&&cl&&e[0].pv[0]!==toUci(m)&&cl!=='book'&&an[ply-1].loss>.005){
     ar=arrowSvg(e[0].pv[0],flip);
   }
-  if(h+ar!==shown.html){$('board').innerHTML=h+ar;slide(g,ply)}
+  if(h+ar!==shown.html){patch($('board'),h,ar);slide(g,ply)}
   shown={html:h+ar,g,ply,flip};
   const E=g.ev[ply]?.[0],p=E?g.V[ply]*100:50,i=$('bar').querySelector('i'),t=$('bar').querySelector('b');
   i.style.width=p+'%';t.textContent=E&&!retry?evalAt(g,ply):'';t.style.cssText=p>=50?'left:0;color:#1d1d1f':'right:0;color:#fff';
@@ -407,6 +417,7 @@ $('board').onclick=e=>{const s=e.target.closest('[data-s]')?.dataset.s;if(!cur||
   else retry.msg=`${fr(m.san)} n’est pas le coup du moteur. Essaie encore.`;
   render()};
 
+/*EXPLAIN*/
 /*TRAIN*/
 /* ---------- démarrage ---------- */
 level=store.get('lvl')||14;$('lvl').value=level;user=store.get('user')||'';$('user').value=user;

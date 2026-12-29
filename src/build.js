@@ -9,7 +9,7 @@ for(const f of fs.readdirSync(d('pieces')))pieces[f.slice(0,2)]='data:image/svg+
 const files={book:put('openings.json',JSON.stringify(book)),engine:put('engine/stockfish.js',R('stockfish-18-lite-single.js')),wasm:put('engine/stockfish.wasm',fs.readFileSync(d('stockfish-18-lite-single.wasm')))};
 // exercices Lichess (CC0) préparés par src/puzzles.js, un fichier par thème, chargé à la demande
 files.pz={};if(fs.existsSync(d('puzzles')))for(const f of fs.readdirSync(d('puzzles')))files.pz[f.replace('.json','')]=put('puzzles/'+f,R('puzzles/'+f));
-const app=put('app.js',`const Chess=(()=>{const exports={};${R('chess.js').replace(/\/\/# sourceMappingURL.*/,'')}\n;return exports.Chess})();\nconst FILES=${JSON.stringify(files)},PIECES=${JSON.stringify(pieces)};\n${fill(R('app.js'),'/*TRAIN*/',R('train.js'))}`);
+const app=put('app.js',`const Chess=(()=>{const exports={};${R('chess.js').replace(/\/\/# sourceMappingURL.*/,'')}\n;return exports.Chess})();\nconst FILES=${JSON.stringify(files)},PIECES=${JSON.stringify(pieces)};\n${fill(fill(R('app.js'),'/*EXPLAIN*/',R('explain.js')),'/*TRAIN*/',R('train.js'))}`);
 put('index.html',fill(fill(R('template.html'),'/*APPJS*/',app),'/*BOOKJS*/',files.book));
 put('sw.js',fill(R('sw.js'),'/*LIST*/',JSON.stringify(['./',app,files.book,files.engine,files.wasm,...Object.values(files.pz)])));
 for(const f of ['index.html','app.js','openings.json','engine/stockfish.js','engine/stockfish.wasm','sw.js'])console.log(f,Math.round(fs.statSync(out(f)).size/1024)+' Ko, gzip',Math.round(require('zlib').gzipSync(fs.readFileSync(out(f))).length/1024)+' Ko');
