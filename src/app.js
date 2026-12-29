@@ -76,8 +76,10 @@ function parse(g){
   g.moves=c.history({verbose:true});g.fens=g.moves.length?[g.moves[0].before,...g.moves.map(m=>m.after)]:[c.fen()];
   const h=c.getHeaders();g.white??={username:h.White||'Blancs',rating:h.WhiteElo};g.black??={username:h.Black||'Noirs',rating:h.BlackElo};
   g.result=h.Result||'*';
-  g.ev=store.get('ev:'+level+':'+g.id)||[];
-  return theory(g);
+  g.ev=store.get('ev:'+level+':'+g.id)||[];theory(g);
+  /* déjà analysée : pump() la sautera, sa précision se note donc ici */
+  if(done(g))keepAcc(g);
+  return g;
 }
 /* Ouvertures : fichier à part, appliqué dès qu'il arrive */
 let BOOK={};
