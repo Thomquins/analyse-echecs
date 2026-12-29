@@ -3743,7 +3743,7 @@ function drawCoach(){
   if(retry){
     const E=drill&&myErrors(),n=E&&E.indexOf(retry.ply)+1;
     o={t:retry.ok?fig(retry.h):retry.at&&!retry.wait?`Pas ${fig(fr(retry.at.san))}`:drill?`Erreur ${n} sur ${E.length}`:'À toi de jouer',c:retry.ok?'best':retry.at&&!retry.wait?'miss':'',b:`<p>${esc(retry.msg)}</p>`};
-    acts=retry.ok?[['bst','Explorer','best'],['go','Suivant','',{go:1}]]:retry.at&&!retry.wait?[['sol','Solution','sol'],['hint','Indice','hint'],['again','Réessayer','',{go:1}]]:[['quit','Arrêter','undo'],['sol','Solution','sol'],['hint',retry.hint?'Autre indice':'Indice','',{go:1,off:retry.wait||retry.hint>2}]];
+    acts=retry.ok?[['bst','Voir la suite','show'],['go','Suivant','',{go:1}]]:retry.at&&!retry.wait?[['sol','Solution','sol'],['hint','Indice','hint'],['again','Réessayer','',{go:1}]]:[['quit','Arrêter','undo'],['sol','Solution','sol'],['hint',retry.hint?'Autre indice':'Indice','',{go:1,off:retry.wait||retry.hint>2}]];
   }else if(ex){
     const a=an[p-1],best=ex.best&&p===1,E=g.ev[p]?.[0];
     if(!p)o={t:'Et si…',b:`<p>${g.moves.length?'Regarde la suite, ou joue un autre coup.':'Touche une pièce, puis sa case d’arrivée. Tu joues les deux camps.'}</p>`};
@@ -3751,18 +3751,19 @@ function drawCoach(){
       o=ex.demo?{t:fig(fr(m.san)),b:`<p>${esc(lesson(g.fens[p-1],[toUci(m)],mine(cur))[0].text)}</p>`}:best?{t:`${fig(fr(m.san))} ${IS.best}`,c:'best',b:`<p>${esc(lesson(g.fens[0],[toUci(m)],mine(cur))[0].pick.map(CAP).join('. ')||'Un coup de préparation, sans menace immédiate')}.</p>`}
       :a?{t:`${fig(fr(m.san))} ${IS[a.c]}`,c:a.c,b:`<p>${esc(comment(g,p))}</p>`}:{t:fig(fr(m.san)),b:'<p>Je regarde ce coup…</p>'};
       if(E)o.pill=evalAt(g,p)}
-    acts=[['undo','Annuler','undo',{off:!p}],['rep','Meilleur','best',{off:!E?.pv[0]}],['back','Revenir','',{go:1}]];
+    acts=[!ex.demo&&E?.pv[0]&&['rep','Meilleur','best'],['back','Revenir','',{go:1}]];
   }else if(!p){
     o={t:esc(g.opening||'Début de la partie'),b:`<p>${done(g)?'Avance coup par coup : je commente chaque coup. Tu peux aussi jouer tes idées directement sur l’échiquier.':'L’analyse est en cours, tu peux déjà avancer.'}</p>`};
-    acts=[['show','Montrer','show',{off:1}],['bst','Meilleur','best',{off:1}],['next','Suivant','',{go:1}]];
+    acts=[['next','Suivant','',{go:1}]];
   }else{
     const a=an[p-1],m=g.moves[p-1];
     if(!a)o={t:fig(fr(m.san)),b:'<p>Ce coup est encore en cours d’analyse.</p>'};
     else o={t:`${fig(fr(m.san))} ${IS[a.c]}`,c:a.c,pill:evalAt(g,p),b:`<p>${esc(comment(g,p))}</p>`};
-    const isBest=!a||g.ev[p-1][0].pv[0]===toUci(m);
-    acts=[['show','Montrer','show',{off:!a||a.c==='book'||!g.ev[p][0].pv[0]}],['bst','Meilleur','best',{off:isBest||a.c==='book'}],a&&secret(g,p)&&['redo','Réessayer','retry'],end?['fin','Terminer','',{go:1}]:['next','Suivant','',{go:1}]];
+    /* sur un bon coup il n'y a rien à corriger : seul « Suivant » reste */
+    const err=a&&BAD.includes(a.c);
+    acts=[err&&g.ev[p][0].pv[0]&&['show','Pourquoi','show'],err&&g.ev[p-1][0].pv[0]!==toUci(m)&&['bst','Meilleur','best'],a&&secret(g,p)&&['redo','Réessayer','retry'],end?['fin','Terminer','',{go:1}]:['next','Suivant','',{go:1}]];
   }
-  put($('coach'),nb(bubble(o)));fit($('coach'));put($('acts'),bar(acts,'a'));$('acts').dataset.n=acts.filter(Boolean).length;$('sprev').disabled=!!retry||!p&&!ex;$('snext').disabled=!!retry||end;
+  put($('coach'),nb(bubble(o)));fit($('coach'));put($('acts'),bar(acts,'a'));{const n=acts.filter(Boolean).length;$('acts').dataset.n=n>1?n:'s'}$('sprev').disabled=!!retry||!p&&!ex;$('snext').hidden=!ex;$('snext').disabled=end;
 }
 /* Notes d'un joueur : ouverture, tactique (il y avait une prise, un échec ou un seul bon coup à trouver), stratégie (le reste), finale */
 function phases(g,color){
@@ -3785,8 +3786,7 @@ function drawSum(){
     const nm=k=>esc(g[k==='w'?'white':'black'].username),el=k=>ok&&elo(g,k),row=(l,a,c,b)=>`<tr><th scope="row">${l}</th><td>${a}</td><td>${c}</td><td>${b}</td></tr>`,P=ok?[phases(g,'w'),phases(g,'b')]:null;
     const wn=k=>g.result===(k==='w'?'1-0':'0-1'),pw=k=>`<span class="nm">${nm(k)}</span><i class="kg ${k}${wn(k)?' won':''}" role="img" aria-label="${k==='w'?'Blancs':'Noirs'}${wn(k)?', gagnant':''}"><img alt="" src="${PIECES[k+'P']}"></i>`;
     put($('acc'),row('Joueurs',pw('w'),'',pw('b'))+row('Précision',`<b class="box">${ok?accuracy(g,'w'):'…'}</b>`,'',`<b class="box n">${ok?accuracy(g,'b'):'…'}</b>`));
-    const main=['brilliant','great','tricky','best','mistake','miss','blunder'],all=store.get('all')!==false;
-    put($('counts'),Object.keys(CL).filter(c=>all||main.includes(c)).map(c=>{const q=k=>an.filter((m,i)=>m.c===c&&g.moves[i].color===k).length,x=v=>`<span style="--c:${CL[c][2]}">${v}</span>`;return row(CL[c][0],x(q('w')),badge(c),x(q('b')))}).join('')+`<tr><td colspan="4"><button id="fold" aria-expanded="${all}" aria-label="${all?'Afficher moins de catégories':'Afficher toutes les catégories'}"><svg class="i" viewBox="0 0 24 24"><path d="${all?'M6 15l6-6 6 6':'M6 9l6 6 6-6'}"/></svg></button></td></tr>`);
+    put($('counts'),Object.keys(CL).map(c=>{const q=k=>an.filter((m,i)=>m.c===c&&g.moves[i].color===k).length,x=v=>`<span style="--c:${CL[c][2]}">${v}</span>`;return row(CL[c][0],x(q('w')),badge(c),x(q('b')))}).join(''));
     put($('rate'),row('Niveau de jeu',`<b class="box">${el('w')||'–'}</b>`,'',`<b class="box n">${el('b')||'–'}</b>`));
     put($('phase'),P?['Ouverture','Tactique','Stratégie','Finale'].map((l,i)=>row(l,P[0][i]?badge(P[0][i]):'–','',P[1][i]?badge(P[1][i]):'–')).join(''):'');$('adv').hidden=!ok;$('drill').hidden=!ok||!myErrors().length;
     $('prog').hidden=ok;$('prog').firstElementChild.style.width=100*n/g.fens.length+'%';
@@ -3825,7 +3825,7 @@ function route(s){
   if(s==='sum'){ply=0;retry=ex=sel=null;drill=false}
   screen=s;document.body.dataset.s=s;mode=s==='train'||s==='ex'?'train':'games';
   document.querySelector('main').hidden=mode==='train';$('train').hidden=mode!=='train';
-  $('ttl').textContent={home:'Mes parties',sum:'Bilan de la partie',rev:'Revue de la partie',train:'Entraînement',ex:'Séance'}[s];$('bk').hidden=s==='home'||s==='train';$('hr').hidden=!(s==='sum'||s==='rev');$('bk').classList.toggle('x',s==='sum');$('bk').setAttribute('aria-label',s==='sum'?'Fermer':'Retour');document.body.classList.remove('more');
+  $('ttl').textContent={home:'Mes parties',sum:'Bilan de la partie',rev:'Revue de la partie',train:'Entraînement',ex:'Séance'}[s];$('bk').hidden=s==='home'||s==='train';$('hr').hidden=s!=='rev';$('bk').classList.toggle('x',s==='sum');$('bk').setAttribute('aria-label',s==='sum'?'Fermer':'Retour');document.body.classList.remove('more');
   for(const b of $('views').querySelectorAll('[data-m]'))b.setAttribute('aria-current',b.dataset.m===(mode==='train'?'train':'games')?'page':'false');
   scrollTo(0,0);if(s==='ex')drawEx();else if(s==='train')drawTrain();else render();pump();
 }
@@ -3834,8 +3834,7 @@ addEventListener('popstate',e=>route(e.state?.s||'home'));
 function open(g){try{parse(g)}catch{g.bad=true;say('Cette partie est illisible.',true);renderList();return}
   cur=g;ply=0;retry=ex=sel=null;drill=false;stop();flip=mine(g)==='b';render();pump()}
 function go(n){if(!cur)return;retry=ex=sel=null;ply=Math.max(0,Math.min(cur.moves.length,n));render()}
-const playing=()=>{$('auto').textContent=timer?'Arrêter la lecture':'Lecture automatique'};
-function stop(){clearInterval(timer);timer=null;playing()}
+function stop(){clearInterval(timer);timer=null;}
 
 /* ---------- Chess.com ---------- */
 const TC={bullet:'Bullet',blitz:'Blitz',rapid:'Rapide',daily:'Différé'};let loading=false;
@@ -3878,12 +3877,12 @@ $('hero').onclick=e=>{const h=e.target.dataset.h;if(h==='set')$('set').showModal
 $('bk').onclick=()=>history.back();
 $('strip').onclick=e=>{const b=e.target.closest('[data-p]');if(b){stop();step(+b.dataset.p)}};
 $('sprev').onclick=()=>{stop();ACT.prev()};$('snext').onclick=()=>{stop();ACT.next()};
-$('drill').onclick=()=>ACT.drill();$('counts').onclick=e=>{if(e.target.closest('#fold')){store.set('all',store.get('all')===false);drawSum()}};
-$('hg').onclick=()=>$('opt').showModal();$('ha').onclick=()=>{const p=screen==='rev'?view()[1]:0;if(screen==='sum')show('rev');stop();if(!ex){variant(p);render();pump()}};
+$('drill').onclick=()=>ACT.drill();
+$('hg').onclick=()=>$('opt').showModal();
 $('moves').onclick=e=>{const b=e.target.closest('[data-p]');if(b)go(+b.dataset.p)};
 $('graph').onclick=e=>{const r=$('graph').getBoundingClientRect();const n=Math.round((e.clientX-r.left)/r.width*(cur.fens.length-1));show('rev');go(n)};
 const step=n=>{if(!ex)return go(n);ex.ply=Math.max(0,Math.min(ex.g.moves.length,n));sel=null;render()};
-const nav={first:()=>step(0),prev:()=>step(view()[1]-1),next:()=>step(view()[1]+1),last:()=>step(1e9),flip:()=>{flip=!flip;render()},play:()=>{if(timer)return stop();timer=setInterval(()=>{const [g,p]=view();if(p>=g.moves.length)return stop();step(p+1)},1000);playing()}};
+const nav={first:()=>step(0),prev:()=>step(view()[1]-1),next:()=>step(view()[1]+1),last:()=>step(1e9),flip:()=>{flip=!flip;render()},play:()=>{if(timer)return stop();timer=setInterval(()=>{const [g,p]=view();if(p>=g.moves.length)return stop();step(p+1)},1000);}};
 addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||!cur||screen!=='rev'||$('set').open||$('opt').open)return;const n={ArrowLeft:'prev',ArrowRight:'next',Home:'first',End:'last'}[e.key];if(n){e.preventDefault();stop();nav[n]()}});
 /* Réessayer : l'élève cherche mieux, et le coach explique ce qui ne va pas */
 function startRetry(p){stop();ex=sel=null;ply=p;retry={ply:p,fen:cur.fens[p-1],hint:0,msg:`Tu avais joué ${fr(cur.moves[p-1].san)}. Trouve mieux.`};render()}
@@ -3892,7 +3891,6 @@ const ACT={start:()=>show('rev'),drill:()=>{const E=myErrors();show('rev');drill
   next:()=>step(view()[1]+1),prev:()=>ex&&!ex.ply?go(ex.from):step(view()[1]-1),fin:()=>history.back(),redo:()=>startRetry(ply),back:()=>go(ply),quit:()=>{drill=false;go(ply)},
   bst:()=>{stop();const f=(retry?retry.ply:ply)-1;variant(f,cur.ev[f][0].pv);ex.ply=1;ex.best=true;ply=f+1;render();pump()},
   show:()=>{stop();variant(ply,cur.ev[ply][0].pv.slice(0,5));ex.demo=true;render();pump();setTimeout(()=>{if(ex?.demo&&!timer){step(1);nav.play()}},500)},
-  undo:()=>{stop();const n=ex.ply-1;ex.g.moves.length=n;ex.g.fens.length=n+1;ex.g.ev.length=Math.min(ex.g.ev.length,n+1);ex.g.an=null;ex.ply=n;sel=null;render()},
   rep:()=>{const [g,p]=view(),u=g.ev[p][0].pv[0],c=new Chess(g.fens[p]);tryMove(c.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]}))},
   again:()=>{retry.at=null;retry.msg='Cherche un autre coup.';render()},go:()=>nextRetry(),
   sol:()=>{if(drill){const R=retry,E=cur.ev[R.ply-1][0],c=new Chess(R.fen),u=E.pv[0];R.at=c.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]});R.ok=true;R.h='La solution : '+fr(R.at.san);R.msg=lesson(R.fen,[u],mine(cur))[0].text;render()}else ACT.bst()},
@@ -3900,7 +3898,7 @@ const ACT={start:()=>show('rev'),drill:()=>{const E=myErrors();show('rev');drill
     R.msg=R.hint>2?'La flèche te montre le coup. Joue-le.':R.hint>1?'C’est la pièce surlignée qui doit jouer. Où ?':GUIDE[k]||'Compare d’abord les échecs, puis les captures, puis les menaces.';render()}};
 $('acts').onclick=$('coach').onclick=e=>{const b=e.target.closest('[data-a]');if(b&&!b.disabled&&cur)ACT[b.dataset.a]()};
 $('opt').onclick=e=>{const o=e.target.closest('[data-o]')?.dataset.o;if(e.target!==$('opt')&&!o)return;$('opt').close();if(!o||o==='x')return;
-  if(o==='set')return $('set').showModal();if(/^t-/.test(o)){if(screen==='sum')show('rev');document.body.classList.add('more');tab(o);$('side').scrollIntoView({behavior:'smooth'})}else nav[o]()};
+  if(/^t-/.test(o)){document.body.classList.add('more');tab(o);$('side').scrollIntoView({behavior:'smooth'})}else nav[o]()};
 $('tips').onclick=e=>{const b=e.target.closest('[data-p]');if(b){go(+b.dataset.p);$('board').scrollIntoView({block:'center'})}};
 $('chips').onclick=e=>{if(e.target.dataset.q){$('q').value=e.target.dataset.q;$('q').focus()}};
 $('ask').onclick=e=>{
