@@ -31,8 +31,8 @@ em{font-style:normal;display:inline-grid;place-items:center;width:22px;height:22
 .nav{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:10px 0 0 30px}.nav button{padding:0;font-size:18px}
 .card{background:var(--pan);border-radius:10px;padding:14px;margin-bottom:12px}
 #prog{height:6px;background:var(--pan2);border-radius:3px;overflow:hidden;margin-top:8px}#prog i{display:block;height:100%;background:var(--acc)}
-#coach h2{font-size:19px;line-height:1.25;margin:0 0 6px;display:flex;gap:8px;align-items:center}#coach p{margin:0 0 8px}#coach .pv{color:var(--dim);font-size:14px}
-.acc{display:grid;grid-template-columns:1fr 1fr;gap:10px;text-align:center}.acc b{display:block;font-size:34px;line-height:1.1}.acc span{color:var(--dim);font-size:14px;overflow-wrap:anywhere}
+.card h2{font-size:19px;line-height:1.25;margin:0 0 6px;display:flex;gap:8px;align-items:center}.card p{margin:0 0 8px}.card .pv{color:var(--dim);font-size:14px}
+.acc{display:grid;grid-template-columns:1fr 1fr;gap:10px;text-align:center}.acc b{display:block;font-size:34px;line-height:1.1}.acc span{display:block;color:var(--dim);font-size:14px;overflow-wrap:anywhere}
 #graph{display:block;width:100%;height:90px;background:#1a1220;border-radius:6px;cursor:pointer;margin-top:12px}
 table{width:100%;border-collapse:collapse;font-size:15px;margin-top:8px}td{padding:3px 4px;text-align:center}td:nth-child(2){text-align:left}td em{vertical-align:middle;margin-right:8px}
 #moves{display:grid;grid-template-columns:36px 1fr 1fr;max-height:300px;overflow:auto;align-items:center}
@@ -42,13 +42,17 @@ table{width:100%;border-collapse:collapse;font-size:15px;margin-top:8px}td{paddi
 .opt{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px;font-size:14px}
 textarea{width:100%;min-height:90px;background:var(--pan2);color:var(--ink);border:0;border-radius:8px;padding:10px;font:14px/1.4 monospace}summary{cursor:pointer;padding:10px 0}
 [hidden]{display:none!important}@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.acc strong{display:block;font-size:20px;margin-top:8px;color:var(--acc)}
+.sq{cursor:pointer}.sq.to::after{content:"";position:absolute;inset:34%;border-radius:50%;background:#241a2b99;z-index:1}
+#coach button{margin:0 4px 8px 0}#coach .tip{margin:6px 0 0}#chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}#chips button,#tips button{font-size:14px;padding:0 10px}
+#q{font:inherit;min-height:70px}.btn{display:inline-grid;place-items:center;min-height:44px;padding:0 16px;margin:8px 0;border-radius:8px;background:var(--acc);color:#2a1010;font-weight:600;text-decoration:none}
 </style></head><body>
 <header><h1>Analyse de mes parties</h1><form id="f"><input id="user" placeholder="Ton pseudo Chess.com" aria-label="Pseudo Chess.com" autocomplete="off" autocapitalize="none" spellcheck="false"><button class="go">Charger</button></form></header>
 <div id="status" role="status">Entre ton pseudo une seule fois : tes parties seront ensuite récupérées et analysées toutes seules.</div>
 <main>
 <section><div class="pl" id="top"></div><div class="bw"><div id="bar"><b></b><i></i></div><div id="board"></div></div><div class="pl" id="bot"></div>
 <div class="nav"><button data-n="first" aria-label="Début">⏮</button><button data-n="prev" aria-label="Coup précédent">◀</button><button data-n="play" aria-label="Lecture">⏯</button><button data-n="next" aria-label="Coup suivant">▶</button><button data-n="last" aria-label="Fin">⏭</button><button data-n="flip" aria-label="Retourner l'échiquier">⇅</button></div></section>
-<section><div class="card" id="coach"></div><div class="card" id="sum"><div class="acc" id="acc"></div><svg id="graph" role="img" aria-label="Évolution de l'avantage"></svg><div id="prog"><i></i></div><table id="counts"></table></div><div class="card"><div id="moves"></div></div></section>
+<section><div class="card" id="coach"></div><div class="card" id="prof"><h2>Demande au prof</h2><p>Ta question part vers Claude avec la position et l’avis du moteur, et tu continues la discussion là-bas.</p><div id="chips"><button data-q="Pourquoi ce coup est-il bon ou mauvais ?">Pourquoi ce coup ?</button><button data-q="Quel était le bon plan dans cette position ?">Quel plan ?</button><button data-q="Que dois-je retenir de cette partie pour progresser ?">Que retenir ?</button></div><textarea id="q" aria-label="Ta question" placeholder="Et si j’avais joué Cf3 à la place ?"></textarea><a id="ask" class="btn" href="https://claude.ai/new" target="_blank" rel="noopener">Demander à Claude</a><p class="pv" id="asked" role="status"></p></div><div class="card" id="sum"><div class="acc" id="acc"></div><svg id="graph" role="img" aria-label="Évolution de l'avantage"></svg><div id="prog"><i></i></div><table id="counts"></table></div><div class="card" id="tips"></div><div class="card"><div id="moves"></div></div></section>
 <section id="games"><h2>Parties récentes</h2><div id="list"></div>
 <div class="opt"><label for="lvl">Analyse</label><select id="lvl"><option value="10">Rapide</option><option value="14">Normale</option><option value="18">Profonde</option></select><button id="refresh">Actualiser</button></div>
 <details><summary>Analyser une partie collée (PGN)</summary><textarea id="pgn" aria-label="PGN"></textarea><button id="paste">Analyser</button></details></section>
@@ -3485,7 +3489,7 @@ const search=(g,i,depth)=>new Promise(r=>{lines={};waiter=r;
   worker.postMessage(`go depth ${depth} movetime ${depth*250}`)});
 
 /* ---------- parties ---------- */
-let games=[],cur=null,ply=0,flip=false,retry=null,timer=null,user='',level=14,busy=false;
+let games=[],cur=null,ply=0,flip=false,retry=null,ex=null,sel=null,timer=null,user='',level=14,busy=false;
 function parse(g){
   if(g.fens)return g;
   const c=new Chess();c.loadPgn(g.pgn);
@@ -3497,22 +3501,34 @@ function parse(g){
   for(let i=1;i<g.fens.length;i++){const b=BOOK[key(g.fens[i])];on=on&&b!==undefined;g.bk[i]=on;if(b)g.opening=b}
   return g;
 }
+/* Ce que montre l'échiquier : la partie, ou une variante essayée (ex) */
+const view=()=>ex?[ex.g,ex.ply]:[cur,ply];
+function variant(from,ucis=[]){
+  const c=new Chess(cur.fens[from]),g={id:'ex',tmp:true,white:cur.white,black:cur.black,opening:cur.opening,fens:[cur.fens[from]],moves:[],ev:cur.ev[from]?[cur.ev[from]]:[],bk:[]};
+  for(const u of ucis){try{g.moves.push(c.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]}));g.fens.push(c.fen())}catch{break}}
+  ex={g,ply:0,from};sel=null;retry=null;
+}
+function tryMove(m){
+  if(!ex)variant(ply);
+  const g=ex.g,n=ex.ply;g.moves.length=n;g.fens.length=n+1;g.ev.length=Math.min(g.ev.length,n+1);g.bk.length=Math.min(g.bk.length,n+1);
+  g.moves.push(m);g.fens.push(m.after);g.bk[n+1]=BOOK[key(m.after)]!==undefined;g.an=null;ex.ply++;sel=null;render();pump();
+}
 const done=g=>g.fens&&g.ev.filter(Boolean).length===g.fens.length;
 /* Résultat d'une position finale, sinon null */
 function terminal(g,i){const c=new Chess(g.fens[i]);if(c.isCheckmate())return[{mate:0,pv:[]}];if(c.isStalemate()||c.isInsufficientMaterial())return[{cp:0,pv:[]}];return null}
 async function pump(){
   if(busy)return;busy=true;
   try{for(;;){
-    const auto=games.slice(0,10),g=[cur,...auto].find(x=>x&&!x.bad&&!(x.fens&&done(x)));
+    const auto=games.slice(0,10),g=[ex?.g,cur,...auto].find(x=>x&&!x.bad&&!(x.fens&&done(x)));
     if(!g)break;
     try{parse(g)}catch{g.bad=true;continue}
-    if(done(g))continue;
+    if(done(g)){renderList();drawTips();continue}
     let i=0;while(g.ev[i])i++;
-    const lv=level,res=terminal(g,i)||await search(g,i,lv);
-    if(lv!==level)continue;
+    const lv=level,f=g.fens[i],res=terminal(g,i)||await search(g,i,lv);
+    if(lv!==level||g.fens[i]!==f)continue;
     g.ev[i]=res.length?res:[{cp:0,pv:[]}];g.an=null;
-    if(done(g))save(g);
-    if(g===cur)render();else if(done(g))renderList();
+    if(done(g)&&!g.tmp)save(g);
+    if(g===cur||g===ex?.g)render();else if(done(g)){renderList();drawTips()}
   }}finally{busy=false}
 }
 function save(g){
@@ -3582,17 +3598,71 @@ function accuracy(g,color){
     sw+=sd;s+=a*sd;h+=1/a;k++});
   return k?((s/sw+k/h)/2).toFixed(1).replace('.',','):'–';
 }
+/* Niveau joué sur la partie. Formule maison, celle de Chess.com n'est pas publique :
+   perte moyenne en centipions -> Elo (3100·e^(-perte/100)), puis moyenne avec le classement réel, d'autant plus que la partie est courte. */
+function elo(g,color){
+  const cp=p=>p<=0?-1000:p>=1?1000:Math.max(-1000,Math.min(1000,Math.log(p/(1-p))/.00368208));let s=0,n=0;
+  analyse(g).forEach((m,i)=>{if(g.moves[i].color!==color||m.c==='book')return;s+=m.loss?Math.max(0,cp(m.before)-cp(m.after)):0;n++});
+  if(n<8)return null;
+  let e=3100*Math.exp(-s/n/100);const R=+g[color==='w'?'white':'black'].rating;if(R){const w=n/(n+25);e=w*e+(1-w)*R}
+  return Math.round(Math.max(100,Math.min(3200,e))/50)*50;
+}
+/* Thèmes des erreurs d'un joueur */
+function themes(g,color){
+  const t={prise:[],matSubi:[],matRate:[],temps:[],manque:[],ouverture:[],milieu:[],finale:[]};
+  const ck=[...(g.pgn||'').matchAll(/%clk (\d+):(\d+):([\d.]+)/g)].map(x=>x[1]*3600+x[2]*60+ +x[3]);
+  analyse(g).forEach((a,i)=>{const m=g.moves[i];if(m.color!==color||!BAD.includes(a.c))return;
+    const A=g.ev[i][0],B=g.ev[i+1][0],v=B.pv[0]&&new Chess(g.fens[i+1]).get(B.pv[0].slice(2,4));
+    if(B.mate>0)t.matSubi.push(i);else if(v&&VAL[v.type]-(VAL[m.captured]||0)>=2)t.prise.push(i);
+    if(A.mate>0&&!(B.mate<=0))t.matRate.push(i);else if(a.c==='miss')t.manque.push(i);
+    if(ck.length===g.moves.length&&ck[i]<30)t.temps.push(i);
+    const pieces=g.fens[i].split(' ')[0].replace(/[^qrbnQRBN]/g,'').length;
+    t[pieces<=6?'finale':+g.fens[i].split(' ')[5]<=10?'ouverture':'milieu'].push(i)});
+  return t;
+}
+const TIPS={
+  matSubi:['Tu laisses passer un mat','Avant de jouer, regarde tous les échecs que ton adversaire peut te donner.'],
+  prise:['Tu laisses une pièce en prise','Avant chaque coup, vérifie que toutes tes pièces sont défendues, surtout celle que tu viens de bouger.'],
+  matRate:['Tu rates un mat','Quand le roi adverse est exposé, examine d’abord tous tes échecs, même ceux qui sacrifient une pièce.'],
+  manque:['Tu ne punis pas ses erreurs','Après chaque coup adverse, demande-toi ce qu’il ne défend plus.'],
+  temps:['Tu te trompes quand il te reste moins de 30 secondes','Joue plus vite les coups simples du début, ou choisis une cadence plus longue.'],
+  ouverture:['Tu perds du terrain dans l’ouverture','Sors tes cavaliers et tes fous, roque tôt, et évite de jouer deux fois la même pièce.'],
+  milieu:['Tes erreurs viennent surtout du milieu de partie','Compare toujours deux coups possibles avant de choisir : échecs, prises, puis menaces.'],
+  finale:['Tes erreurs viennent surtout de la finale','Active ton roi et pousse tes pions passés. Quelques finales de base rapportent vite des points.']};
+function drawTips(){
+  if(!cur)return;const g=cur;if(!done(g)){$('tips').innerHTML='<h2>Conseils</h2><p>Ils arrivent dès que l’analyse est finie.</p>';return}
+  const t=themes(g,mine(g)),keys=Object.keys(TIPS).filter(k=>t[k].length),main=keys.filter(k=>!['ouverture','milieu','finale'].includes(k)),ph=keys.filter(k=>['ouverture','milieu','finale'].includes(k)).sort((a,b)=>t[b].length-t[a].length)[0];
+  const pick=[...main.slice(0,3),...(ph&&main.length<3?[ph]:[])];
+  let h='<h2>Conseils pour cette partie</h2>'+(pick.map(k=>`<p><b>${TIPS[k][0]}.</b> ${TIPS[k][1]}</p><p>${t[k].slice(0,5).map(i=>`<button data-p="${i+1}">${g.fens[i].split(' ')[5]}${g.moves[i].color==='w'?'.':'…'} ${esc(fr(g.moves[i].san))}</button>`).join(' ')}</p>`).join('')||'<p>Aucune erreur notable de ta part. Belle partie.</p>');
+  const L=user?games.filter(x=>x.tc!=='PGN'&&x.end&&done(x)):[];
+  if(L.length>=3){const n={};for(const x of L){x.th??={};const q=x.th[level]??=themes(x,mine(x));for(const k in q)n[k]=(n[k]||0)+q[k].length}
+    const top=Object.keys(n).filter(k=>n[k]&&!['ouverture','milieu','finale'].includes(k)).sort((a,b)=>n[b]-n[a])[0];
+    if(top)h+=`<h2>Ta priorité du moment</h2><p>Sur tes ${L.length} dernières parties analysées, ce qui revient le plus : <b>${TIPS[top][0].toLowerCase()}</b> (${n[top]} fois). ${TIPS[top][1]}</p>`}
+  $('tips').innerHTML=h;
+}
+/* Question pour Claude, avec les données du moteur pour qu'il ne devine pas */
+function question(q){
+  const [g,p]=view(),me=mine(cur)==='w'?'Blancs':'Noirs',L=[],opp=me==='Blancs'?'black':'white',R=cur[opp==='white'?'black':'white'].rating;
+  const pv=(f,l,t)=>`${evalText(l,t)} : ${sanLine(f,l.pv,6).join(' ')}`;
+  L.push(`Tu es mon professeur d'échecs. Réponds en français, simplement${R?`, pour un joueur classé ${R} sur Chess.com`:''}. Appuie-toi sur les données de Stockfish ci-dessous et dis-le si elles ne suffisent pas, plutôt que d'inventer une variante. Notation française (R, D, T, F, C). Évaluations du point de vue des Blancs.`,'',`Ma question : ${q}`,'',`Je joue les ${me}. Ouverture : ${cur.opening||'inconnue'}.`);
+  const mv=(x,n,from=0)=>x.moves.slice(0,n).map((m,i)=>(m.color==='w'||!i?x.fens[i].split(' ')[5]+(m.color==='w'?'. ':'… '):'')+fr(m.san)).join(' ');
+  L.push('Partie : '+mv(cur,cur.moves.length));
+  if(ex)L.push(`J'essaie une variante à partir de la position après ${ex.from} demi-coups : ${mv(g,p)||'(aucun coup)'}`);
+  if(p){const m=g.moves[p-1],a=analyse(g)[p-1],A=g.ev[p-1];L.push(`Coup affiché : ${g.fens[p-1].split(' ')[5]}${m.color==='w'?'.':'…'} ${fr(m.san)}${a?` (${CL[a.c][0]})`:''}`,'Position avant ce coup (FEN) : '+g.fens[p-1]);if(A)L.push('Meilleurs choix avant ce coup : '+A.filter(l=>l.pv[0]).map(l=>pv(g.fens[p-1],l,m.color)).join(' | '))}
+  L.push('Position affichée (FEN) : '+g.fens[p]);const B=g.ev[p];if(B?.[0].pv[0])L.push('Suite selon Stockfish : '+B.map(l=>pv(g.fens[p],l,turn(g.fens[p]))).join(' | '));
+  return L.join('\n');
+}
 function sanLine(fen,pv,n=5){const c=new Chess(fen),o=[];for(const u of pv.slice(0,n)){try{o.push(fr(c.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]}).san))}catch{break}}return o}
 
 /* ---------- affichage ---------- */
 function say(t,err){$('status').textContent=t;$('status').className=err?'err':''}
 const mine=g=>g.black.username.toLowerCase()===user.toLowerCase()?'b':'w';
 function drawBoard(){
-  const g=cur,fen=retry?retry.fen:g.fens[ply],c=new Chess(fen),b=c.board(),an=analyse(g),m=!retry&&ply?g.moves[ply-1]:null,cl=m&&an[ply-1]?.c;
+  const [g,ply]=view(),fen=retry?retry.fen:g.fens[ply],c=new Chess(fen),to=new Set((retry?.sel||sel)?c.moves({square:retry?.sel||sel,verbose:true}).map(m=>m.to):[]),b=c.board(),an=analyse(g),m=!retry&&ply?g.moves[ply-1]:null,cl=m&&an[ply-1]?.c;
   let h='';
   for(let y=0;y<8;y++)for(let x=0;x<8;x++){
     const r=flip?7-y:y,f=flip?7-x:x,s='abcdefgh'[f]+(8-r),p=b[r][f],hl=m&&(m.from===s||m.to===s);
-    h+=`<button class="sq${(r+f)%2?' k':''}${hl?' hl':''}${retry?.sel===s?' sel':''}" data-s="${s}" tabindex="${retry?0:-1}" aria-label="${s}${p?' '+NOM[p.type]+(p.color==='w'?' blanc':' noir'):''}"${hl&&cl?` style="--c:${CL[cl][2]}99"`:''}>`+
+    h+=`<button class="sq${(r+f)%2?' k':''}${hl?' hl':''}${(retry?retry.sel:sel)===s?' sel':''}${to.has(s)?' to':''}" data-s="${s}" tabindex="${p||to.has(s)?0:-1}" aria-label="${s}${p?' '+NOM[p.type]+(p.color==='w'?' blanc':' noir'):''}"${hl&&cl?` style="--c:${CL[cl][2]}99"`:''}>`+
       (p?`<img alt="" src="${PIECES[p.color+p.type.toUpperCase()]}">`:'')+(m&&m.to===s&&cl?badge(cl):'')+(y===7||x===0?`<small>${x===0?8-r:''}${y===7?'abcdefgh'[f]:''}</small>`:'')+'</button>';
   }
   /* flèche verte : ce qu'il fallait jouer à la place du coup affiché */
@@ -3604,21 +3674,22 @@ function drawBoard(){
   $('board').innerHTML=h+ar;
   const E=g.ev[ply]?.[0],p=E?g.V[ply]*100:50,i=$('bar').querySelector('i'),t=$('bar').querySelector('b');
   i.style.height=p+'%';i.style.top=flip?0:'auto';i.style.bottom=flip?'auto':0;t.textContent=E&&!retry?evalAt(g,ply):'';t.style.top=p>=50===flip?'2px':'auto';t.style.bottom=p>=50===flip?'auto':'2px';
-  const pl=(id,k)=>{const q=g[k==='w'?'white':'black'];$(id).innerHTML=`<span>${k==='w'?'♔':'♚'} ${esc(q.username)}${q.rating?' ('+esc(q.rating)+')':''}</span><b>${done(g)?accuracy(g,k)+' %':''}</b>`};
+  const pl=(id,k)=>{const g=cur,q=g[k==='w'?'white':'black'];$(id).innerHTML=`<span>${k==='w'?'♔':'♚'} ${esc(q.username)}${q.rating?' ('+esc(q.rating)+')':''}</span><b>${done(g)?accuracy(g,k)+' %':''}</b>`};
   pl('top',flip?'w':'b');pl('bot',flip?'b':'w');
 }
 function drawCoach(){
-  const g=cur,an=analyse(g);let h='';
+  const [g,ply]=view(),an=analyse(g);let h=ex?'<p class="pv">Variante d’essai : la vraie partie n’est pas modifiée.</p>':'';
   if(retry)h=`<h2>À toi de jouer</h2><p>${esc(retry.msg)}</p><button id="sol">Voir la solution</button>`;
+  else if(ex&&!ply)h+=`<h2>Et si…</h2><p>${g.moves.length?'Appuie sur ▶ pour dérouler la suite, ou joue un autre coup.':'Touche une pièce, puis sa case d’arrivée. Tu joues les deux camps.'}</p>`;
   else if(!ply){
     const next=an.findIndex((m,i)=>BAD.includes(m.c)&&g.moves[i].color===mine(g));
     h=`<h2>${esc(g.opening||'Position de départ')}</h2><p>${done(g)?'Analyse terminée. Avance coup par coup, ou va droit à tes erreurs.':'Analyse en cours, tu peux déjà parcourir la partie.'}</p>`+(next>=0?'<button class="go" id="err">Ma première erreur</button>':'');
   }else{
     const m=g.moves[ply-1],a=an[ply-1],A=g.ev[ply-1],B=g.ev[ply];
-    if(!a)h=`<h2>${esc(fr(m.san))}</h2><p>Ce coup est encore en cours d'analyse.</p>`;
+    if(!a)h+=`<h2>${esc(fr(m.san))}</h2><p>Ce coup est encore en cours d'analyse.</p>`;
     else{
       const best=sanLine(g.fens[ply-1],A[0].pv),rep=sanLine(g.fens[ply],B[0].pv),isBest=A[0].pv[0]===toUci(m);
-      h=`<h2>${badge(a.c)}<span>${esc(fr(m.san))} : ${CL[a.c][0].toLowerCase()}</span></h2>`;
+      h+=`<h2>${badge(a.c)}<span>${esc(fr(m.san))} : ${CL[a.c][0].toLowerCase()}</span></h2>`;
       if(a.c==='book')h+=`<p>Coup connu de la théorie${g.opening?' ('+esc(g.opening)+')':''}.</p>`;
       else{
         const pct=x=>Math.round(x*100);
@@ -3631,17 +3702,21 @@ function drawCoach(){
         if(a.c==='brilliant')h+='<p>Un sacrifice qui tient la route.</p>';
         if(a.c==='great')h+='<p>Le seul coup vraiment bon ici : le suivant était nettement moins bon.</p>';
         if(!isBest&&a.loss>.005&&best.length)h+=`<p>Le meilleur coup était <b>${esc(best[0])}</b>${A[0].mate>0?`, avec mat en ${A[0].mate}`:''}.</p><p class="pv">Suite : ${esc(best.join(' '))}</p>`;
-        if(BAD.includes(a.c)&&m.color===mine(g))h+='<button class="go" id="redo">Rejouer ce coup</button> ';
+        if(!ex&&BAD.includes(a.c)&&m.color===mine(g))h+='<button class="go" id="redo">Rejouer ce coup</button> ';
+        if(!ex&&BAD.includes(a.c)&&B[0].pv[0])h+='<button id="pun">Voir la punition</button> ';
+        if(!ex&&!isBest&&a.loss>.005&&A[0].pv[0])h+='<button id="bst">Voir le meilleur coup</button> ';
       }
-      const nx=an.findIndex((x,i)=>i>=ply&&BAD.includes(x.c)&&g.moves[i].color===mine(g));
+      const nx=ex?-1:an.findIndex((x,i)=>i>=ply&&BAD.includes(x.c)&&g.moves[i].color===mine(g));
       if(nx>=0)h+=`<button id="err" data-i="${nx+1}">Erreur suivante</button>`;
     }
   }
+  if(ex){const E=g.ev[ply]?.[0];if(E?.pv[0])h+=`<p>Le moteur jouerait maintenant <b>${esc(sanLine(g.fens[ply],E.pv,1)[0])}</b>.</p><button id="rep">Jouer ce coup</button> `;h+='<button class="go" id="back">Revenir à la partie</button>'}
+  else if(!retry)h+='<p class="pv tip">Pour tester une idée, joue-la directement sur l’échiquier.</p>';
   $('coach').innerHTML=h;
 }
 function drawSum(){
   const g=cur,an=analyse(g),n=g.ev.filter(Boolean).length,ok=done(g);
-  $('acc').innerHTML=['w','b'].map(k=>`<div><b>${ok?accuracy(g,k):'…'}</b><span>Précision de ${esc(g[k==='w'?'white':'black'].username)}</span></div>`).join('');
+  $('acc').innerHTML=['w','b'].map(k=>`<div><b>${ok?accuracy(g,k):'…'}</b><span>Précision de ${esc(g[k==='w'?'white':'black'].username)}</span>${ok&&elo(g,k)?`<strong>≈ ${elo(g,k)} Elo</strong><span>niveau estimé sur cette partie</span>`:ok?'<span>Trop peu de coups pour estimer un Elo</span>':''}</div>`).join('');
   $('prog').hidden=ok;$('prog').firstElementChild.style.width=100*n/g.fens.length+'%';
   const N=Math.max(1,g.fens.length-1),X=i=>i/N*100,pts=[];g.fens.forEach((f,i)=>{if(g.ev[i])pts.push([X(i),100-100*g.V[i]])});
   $('graph').setAttribute('viewBox','0 0 100 100');$('graph').setAttribute('preserveAspectRatio','none');
@@ -3660,10 +3735,10 @@ function renderList(){
     return`<button data-g="${i}" class="${g===cur?'on':''}"><b>${esc(g[op].username)}${g[op].rating?' ('+esc(g[op].rating)+')':''}</b><small>${esc([res,g.tc,d,g.bad?'illisible':isSaved(g)?'analysée':''].filter(Boolean).join(' · '))}</small></button>`}).join('')||'<small>Aucune partie chargée.</small>';
 }
 const isSaved=g=>g.fens?done(g):(store.get('idx')||[]).includes('ev:'+level+':'+g.id);
-function render(){if(!cur)return;drawBoard();drawCoach();drawSum();renderList()}
+function render(){if(!cur)return;drawBoard();drawCoach();drawSum();drawTips();renderList()}
 function open(g){try{parse(g)}catch{g.bad=true;say('Cette partie est illisible.',true);renderList();return}
-  cur=g;ply=0;retry=null;stop();flip=mine(g)==='b';render();pump()}
-function go(n){if(!cur)return;retry=null;ply=Math.max(0,Math.min(cur.moves.length,n));render()}
+  cur=g;ply=0;retry=ex=sel=null;stop();flip=mine(g)==='b';render();pump()}
+function go(n){if(!cur)return;retry=ex=sel=null;ply=Math.max(0,Math.min(cur.moves.length,n));render()}
 function stop(){clearInterval(timer);timer=null}
 
 /* ---------- Chess.com ---------- */
@@ -3681,7 +3756,7 @@ async function load(first){
     games=[...fresh,...games].sort((a,b)=>(b.end||0)-(a.end||0)).slice(0,30);
     if(!games.length)say('Aucune partie trouvée pour ce pseudo.');
     else say(`Connecté à ${who}. Dernière vérification à ${new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}, nouvelle vérification chaque minute.`);
-    if(fresh.length&&(first||!retry))open(games[0]);else renderList();
+    if(fresh.length&&(first||!retry&&!ex&&document.activeElement!==$('q')))open(games[0]);else renderList();
     pump();
   }catch(e){say(e.status===404?"Chess.com ne connaît pas ce pseudo.":e.status===429?'Chess.com demande de ralentir. Nouvel essai dans une minute.':'Chess.com ne répond pas (connexion coupée, ou accès refusé par sa protection anti-robots). Nouvel essai dans une minute.',true)}
   finally{loading=false;if(who!==user)load(true)}
@@ -3690,19 +3765,33 @@ async function load(first){
 /* ---------- commandes ---------- */
 $('f').onsubmit=e=>{e.preventDefault();const u=$('user').value.trim().replace(/^.*\/member\//,'').replace(/^@/,'');if(!u)return;user=u;$('user').value=u;store.set('user',u);games=[];load(true)};
 $('refresh').onclick=()=>load(!games.length);
-$('lvl').onchange=e=>{level=+e.target.value;store.set('lvl',level);for(const g of games.concat(cur||[]))if(g.fens){g.ev=store.get('ev:'+level+':'+g.id)||[];g.an=null}render();pump()};
+$('lvl').onchange=e=>{level=+e.target.value;ex=sel=null;store.set('lvl',level);for(const g of games.concat(cur||[]))if(g.fens){g.ev=store.get('ev:'+level+':'+g.id)||[];g.an=null}render();pump()};
 $('paste').onclick=()=>{const p=$('pgn').value.trim();if(!p)return;let h=0;for(const c of p)h=(h*31+c.charCodeAt(0))|0;const g={id:'pgn'+h,pgn:p,tc:'PGN'};try{parse(g);if(!g.moves.length)throw 0}catch{say('Ce PGN est illisible.',true);return}games=[g,...games.filter(x=>x.id!==g.id)];open(g)};
 $('list').onclick=e=>{const b=e.target.closest('[data-g]');if(b){open(games[b.dataset.g]);scrollTo({top:0,behavior:'smooth'})}};
 $('moves').onclick=e=>{const b=e.target.closest('[data-p]');if(b)go(+b.dataset.p)};
 $('graph').onclick=e=>{const r=$('graph').getBoundingClientRect();go(Math.round((e.clientX-r.left)/r.width*(cur.fens.length-1)))};
-const nav={first:()=>go(0),prev:()=>go(ply-1),next:()=>go(ply+1),last:()=>go(1e9),flip:()=>{flip=!flip;render()},play:()=>{if(timer)return stop();timer=setInterval(()=>{if(ply>=cur.moves.length)return stop();go(ply+1)},1000)}};
+const step=n=>{if(!ex)return go(n);ex.ply=Math.max(0,Math.min(ex.g.moves.length,n));sel=null;render()};
+const nav={first:()=>step(0),prev:()=>step(view()[1]-1),next:()=>step(view()[1]+1),last:()=>step(1e9),flip:()=>{flip=!flip;render()},play:()=>{if(timer)return stop();timer=setInterval(()=>{const [g,p]=view();if(p>=g.moves.length)return stop();step(p+1)},1000)}};
 document.querySelector('.nav').onclick=e=>{const n=e.target.closest('[data-n]')?.dataset.n;if(!n||!cur)return;if(n!=='play')stop();nav[n]()};
 addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||!cur)return;const n={ArrowLeft:'prev',ArrowRight:'next',Home:'first',End:'last'}[e.key];if(n){e.preventDefault();stop();nav[n]()}});
 $('coach').onclick=e=>{const id=e.target.id;
   if(id==='err'){const i=e.target.dataset.i;go(i?+i:analyse(cur).findIndex((m,i)=>BAD.includes(m.c)&&cur.moves[i].color===mine(cur))+1)}
   if(id==='redo'){stop();retry={ply,fen:cur.fens[ply-1],msg:'Trouve mieux : touche une pièce, puis sa case d’arrivée.'};render()}
-  if(id==='sol')go(retry.ply)};
-$('board').onclick=e=>{const s=e.target.closest('[data-s]')?.dataset.s;if(!retry||!s||retry.ok)return;
+  if(id==='sol')go(retry.ply);
+  if(id==='back')go(ply);
+  if(id==='pun'||id==='bst'){stop();const f=id==='pun'?ply:ply-1;variant(f,cur.ev[f][0].pv);ex.ply=1;render();pump()}
+  if(id==='rep'){const [g,p]=view(),u=g.ev[p][0].pv[0],c=new Chess(g.fens[p]);tryMove(c.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]}))}};
+$('tips').onclick=e=>{const b=e.target.closest('[data-p]');if(b){go(+b.dataset.p);$('board').scrollIntoView({block:'center'})}};
+$('chips').onclick=e=>{if(e.target.dataset.q){$('q').value=e.target.dataset.q;$('q').focus()}};
+$('ask').onclick=e=>{
+  const q=$('q').value.trim();if(!cur||!q){e.preventDefault();$('asked').textContent='Écris d’abord ta question.';return}
+  const t=question(q);$('ask').href='https://claude.ai/new?q='+encodeURIComponent(t);
+  const ok=()=>$('asked').textContent='Question copiée aussi : si Claude s’ouvre vide, colle-la.';
+  try{navigator.clipboard.writeText(t).then(ok,()=>{})}catch{}};
+$('board').onclick=e=>{const s=e.target.closest('[data-s]')?.dataset.s;if(!cur||!s||retry?.ok)return;
+  if(!retry){stop();const [g,n]=view(),c=new Chess(g.fens[n]),p=c.get(s);
+    if(p&&p.color===c.turn()){sel=sel===s?null:s;return render()}
+    if(!sel)return;try{tryMove(c.move({from:sel,to:s,promotion:'q'}))}catch{sel=null;render()}return}
   const c=new Chess(retry.fen),p=c.get(s);if(p&&p.color===c.turn()){retry.sel=s;return render()}
   if(!retry.sel)return;let m;try{m=c.move({from:retry.sel,to:s,promotion:'q'})}catch{retry.sel=null;return render()}
   const E=cur.ev[retry.ply-1],t=m.color,u=toUci(m),top=win(E[0],t),good=E.find(l=>l.pv[0]===u&&Math.abs(top-win(l,t))<=.02);

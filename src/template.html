@@ -31,8 +31,8 @@ em{font-style:normal;display:inline-grid;place-items:center;width:22px;height:22
 .nav{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:10px 0 0 30px}.nav button{padding:0;font-size:18px}
 .card{background:var(--pan);border-radius:10px;padding:14px;margin-bottom:12px}
 #prog{height:6px;background:var(--pan2);border-radius:3px;overflow:hidden;margin-top:8px}#prog i{display:block;height:100%;background:var(--acc)}
-#coach h2{font-size:19px;line-height:1.25;margin:0 0 6px;display:flex;gap:8px;align-items:center}#coach p{margin:0 0 8px}#coach .pv{color:var(--dim);font-size:14px}
-.acc{display:grid;grid-template-columns:1fr 1fr;gap:10px;text-align:center}.acc b{display:block;font-size:34px;line-height:1.1}.acc span{color:var(--dim);font-size:14px;overflow-wrap:anywhere}
+.card h2{font-size:19px;line-height:1.25;margin:0 0 6px;display:flex;gap:8px;align-items:center}.card p{margin:0 0 8px}.card .pv{color:var(--dim);font-size:14px}
+.acc{display:grid;grid-template-columns:1fr 1fr;gap:10px;text-align:center}.acc b{display:block;font-size:34px;line-height:1.1}.acc span{display:block;color:var(--dim);font-size:14px;overflow-wrap:anywhere}
 #graph{display:block;width:100%;height:90px;background:#1a1220;border-radius:6px;cursor:pointer;margin-top:12px}
 table{width:100%;border-collapse:collapse;font-size:15px;margin-top:8px}td{padding:3px 4px;text-align:center}td:nth-child(2){text-align:left}td em{vertical-align:middle;margin-right:8px}
 #moves{display:grid;grid-template-columns:36px 1fr 1fr;max-height:300px;overflow:auto;align-items:center}
@@ -42,13 +42,17 @@ table{width:100%;border-collapse:collapse;font-size:15px;margin-top:8px}td{paddi
 .opt{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px;font-size:14px}
 textarea{width:100%;min-height:90px;background:var(--pan2);color:var(--ink);border:0;border-radius:8px;padding:10px;font:14px/1.4 monospace}summary{cursor:pointer;padding:10px 0}
 [hidden]{display:none!important}@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.acc strong{display:block;font-size:20px;margin-top:8px;color:var(--acc)}
+.sq{cursor:pointer}.sq.to::after{content:"";position:absolute;inset:34%;border-radius:50%;background:#241a2b99;z-index:1}
+#coach button{margin:0 4px 8px 0}#coach .tip{margin:6px 0 0}#chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}#chips button,#tips button{font-size:14px;padding:0 10px}
+#q{font:inherit;min-height:70px}.btn{display:inline-grid;place-items:center;min-height:44px;padding:0 16px;margin:8px 0;border-radius:8px;background:var(--acc);color:#2a1010;font-weight:600;text-decoration:none}
 </style></head><body>
 <header><h1>Analyse de mes parties</h1><form id="f"><input id="user" placeholder="Ton pseudo Chess.com" aria-label="Pseudo Chess.com" autocomplete="off" autocapitalize="none" spellcheck="false"><button class="go">Charger</button></form></header>
 <div id="status" role="status">Entre ton pseudo une seule fois : tes parties seront ensuite récupérées et analysées toutes seules.</div>
 <main>
 <section><div class="pl" id="top"></div><div class="bw"><div id="bar"><b></b><i></i></div><div id="board"></div></div><div class="pl" id="bot"></div>
 <div class="nav"><button data-n="first" aria-label="Début">⏮</button><button data-n="prev" aria-label="Coup précédent">◀</button><button data-n="play" aria-label="Lecture">⏯</button><button data-n="next" aria-label="Coup suivant">▶</button><button data-n="last" aria-label="Fin">⏭</button><button data-n="flip" aria-label="Retourner l'échiquier">⇅</button></div></section>
-<section><div class="card" id="coach"></div><div class="card" id="sum"><div class="acc" id="acc"></div><svg id="graph" role="img" aria-label="Évolution de l'avantage"></svg><div id="prog"><i></i></div><table id="counts"></table></div><div class="card"><div id="moves"></div></div></section>
+<section><div class="card" id="coach"></div><div class="card" id="prof"><h2>Demande au prof</h2><p>Ta question part vers Claude avec la position et l’avis du moteur, et tu continues la discussion là-bas.</p><div id="chips"><button data-q="Pourquoi ce coup est-il bon ou mauvais ?">Pourquoi ce coup ?</button><button data-q="Quel était le bon plan dans cette position ?">Quel plan ?</button><button data-q="Que dois-je retenir de cette partie pour progresser ?">Que retenir ?</button></div><textarea id="q" aria-label="Ta question" placeholder="Et si j’avais joué Cf3 à la place ?"></textarea><a id="ask" class="btn" href="https://claude.ai/new" target="_blank" rel="noopener">Demander à Claude</a><p class="pv" id="asked" role="status"></p></div><div class="card" id="sum"><div class="acc" id="acc"></div><svg id="graph" role="img" aria-label="Évolution de l'avantage"></svg><div id="prog"><i></i></div><table id="counts"></table></div><div class="card" id="tips"></div><div class="card"><div id="moves"></div></div></section>
 <section id="games"><h2>Parties récentes</h2><div id="list"></div>
 <div class="opt"><label for="lvl">Analyse</label><select id="lvl"><option value="10">Rapide</option><option value="14">Normale</option><option value="18">Profonde</option></select><button id="refresh">Actualiser</button></div>
 <details><summary>Analyser une partie collée (PGN)</summary><textarea id="pgn" aria-label="PGN"></textarea><button id="paste">Analyser</button></details></section>
