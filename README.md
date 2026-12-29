@@ -8,4 +8,4 @@ Récupère les parties publiques d'un joueur Chess.com et les analyse avec Stock
 
 Les pièces sont dessinées pour ce projet (`node src/pieces.js`).
 
-Licence GPLv3 (voir `LICENCE-GPL3.txt`). Contient [Stockfish.js 18](https://github.com/nmrugg/stockfish.js) (GPLv3), chess.js (BSD-2-Clause) et les ouvertures de lichess-org/chess-openings (CC0).
+Licence GPLv3 (voir `LICENCE-GPL3.txt`). Contient [Stockfish.js 18](https://github.com/nmrugg/stockfish.js) (GPLv3), chess.js (BSD-2-Clause), les ouvertures de lichess-org/chess-openings (CC0) et des exercices de la base Lichess (CC0, choisis par `src/puzzles.js`).

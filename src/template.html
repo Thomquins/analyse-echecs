@@ -18,7 +18,7 @@ button:active,.btn:active{transform:scale(.97);opacity:.75}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:block}
 header{position:sticky;top:0;z-index:20;padding:env(safe-area-inset-top) var(--g) 0;background:var(--glass);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-bottom:.5px solid var(--line)}
-header>div{display:flex;align-items:center;gap:12px;height:56px;max-width:1360px;margin:auto}
+header>div{display:flex;align-items:center;gap:12px;padding:8px 0 6px;max-width:1360px;margin:auto}
 h1{font-size:22px;letter-spacing:-.025em;font-weight:700;line-height:1.1}
 #status{font-size:13px;color:var(--dim);line-height:1.25}#status.err{color:var(--red)}header .t{flex:1}
 #gear{width:44px;padding:0;display:grid;place-items:center;border-radius:50%}
@@ -34,7 +34,7 @@ main{display:grid;gap:16px;max-width:1360px;margin:auto;padding:14px var(--g);gr
 .pl span{flex:1;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pl span small{font-size:14px;font-weight:400;color:var(--dim);margin-left:6px}.pl b{font-size:15px;font-variant-numeric:tabular-nums;font-weight:600;color:var(--dim)}
 #bar{position:relative;height:20px;border-radius:7px;background:light-dark(#2c2c2e,#3a4047);overflow:hidden;margin-bottom:8px;box-shadow:0 0 0 .5px var(--line)}#bar i{position:absolute;inset:0 auto 0 0;background:#fff;transition:width .45s cubic-bezier(.3,.7,.2,1)}
 #bar b{position:absolute;top:0;line-height:20px;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;padding:0 8px}
-#board{position:relative;aspect-ratio:1;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));border-radius:12px;overflow:hidden;user-select:none;-webkit-user-select:none;box-shadow:var(--sh)}
+.board{position:relative;aspect-ratio:1;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));border-radius:12px;overflow:hidden;user-select:none;-webkit-user-select:none;box-shadow:var(--sh)}
 .sq,.sq:active{position:relative;background:var(--l);padding:0;border-radius:0;min-height:0;transform:none;opacity:1;transition:none}.sq.k{background:var(--d)}
 .sq:focus-visible{outline-offset:-3px}
 .sq.hl::before{content:"";position:absolute;inset:0;background:var(--c,#ffd60a);opacity:.5}.sq.sel::before{content:"";position:absolute;inset:0;background:#ffd60a;opacity:.6}
@@ -42,7 +42,7 @@ main{display:grid;gap:16px;max-width:1360px;margin:auto;padding:14px var(--g);gr
 .sq img{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
 .sq em{position:absolute;right:3%;top:3%;z-index:3;width:46%;height:46%;box-shadow:0 1px 4px #0006}
 .sq small{position:absolute;font-size:10px;font-weight:600;line-height:1;color:#75679f}.sq.k small{color:#fff}.sq small.r{left:3px;top:3px}.sq small.f{right:3px;bottom:3px}
-#board>svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+.board>svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
 em{font-style:normal;display:inline-block;width:26px;height:26px;border-radius:50%;background:linear-gradient(color-mix(in srgb,var(--c) 86%,#fff),color-mix(in srgb,var(--c) 94%,#000));flex:none}em svg{display:block;width:100%;height:100%}symbol{fill:#fff}symbol .s{fill:none;stroke:#fff;stroke-linecap:round;stroke-linejoin:round}
 nav{position:fixed;z-index:20;left:0;right:0;bottom:0;display:flex;justify-content:space-around;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:var(--glass);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-top:.5px solid var(--line)}
 nav button{background:none;flex:1;max-width:84px;height:48px;padding:0;display:grid;place-items:center}nav svg.i{width:27px;height:27px}nav .pause{display:none!important}nav .on .pause{display:block!important}nav .on .play{display:none}
@@ -70,14 +70,27 @@ dialog{border:0;padding:0;color:var(--ink);background:var(--bg);width:min(460px,
 dialog>div{padding:20px var(--g) calc(24px + env(safe-area-inset-bottom));display:grid;gap:18px}dialog .top{display:flex;justify-content:space-between;align-items:center}dialog .top h2{font-size:24px}
 dialog label{display:block;font-size:14px;color:var(--dim);margin:0 0 6px 4px}dialog input,dialog select,dialog textarea{background:var(--card);width:100%;min-height:50px}dialog form{display:grid;gap:10px}dialog form button{min-height:50px}dialog .pv{margin:6px 4px 0;font-size:13px}#pgn{font:13px/1.4 ui-monospace,Menlo,monospace}#paste,#refresh{width:100%;background:var(--card);margin-top:8px}
 @media(max-width:600px){dialog{margin:auto 0 0;border-radius:24px 24px 0 0}dialog[open]{animation:up .35s cubic-bezier(.2,.8,.2,1)}@keyframes up{from{transform:translateY(100%)}}}
-@media(min-width:760px){nav{left:50%;right:auto;bottom:18px;transform:translateX(-50%);width:420px;padding:4px 10px;border:.5px solid var(--line);border-radius:30px;box-shadow:0 8px 30px #0003}#play{align-self:start;position:sticky;top:70px}:root{--g:24px}main{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:20px}#games{grid-column:1/-1}#play{max-width:calc(100dvh - 330px);width:100%;min-width:min(100%,340px);justify-self:center}}
+@media(min-width:760px){nav{left:50%;right:auto;bottom:18px;transform:translateX(-50%);width:420px;padding:4px 10px;border:.5px solid var(--line);border-radius:30px;box-shadow:0 8px 30px #0003}#play{align-self:start;position:sticky;top:88px}:root{--g:24px}main{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:20px}#games{grid-column:1/-1}#play{max-width:calc(100dvh - 330px);width:100%;min-width:min(100%,340px);justify-self:center}}
 @media(min-width:1140px){main{grid-template-columns:250px minmax(0,1.25fr) minmax(340px,1fr);gap:28px;padding-top:22px}#games{grid-column:auto}#play{max-width:calc(100dvh - 260px)}#list{display:grid;margin:0;padding:2px;max-height:calc(100dvh - 210px);overflow:auto}}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#views{grid-template-columns:1fr 1fr;margin:0 0 4px;max-width:340px}#views button{min-height:40px;font-size:15px}#status{padding-left:4px}
+#train{max-width:1000px;margin:auto;padding:16px var(--g)}#train .card{margin-bottom:14px}.sec{margin:26px 4px 12px}
+.hero h2{font-size:28px;margin-top:2px}.hero>.pv:first-child{margin:0}
+span.wb{display:block;margin-top:10px}.tp,.wb{height:6px;border-radius:3px;background:var(--fill);overflow:hidden;margin-top:14px}span.wb{margin-top:10px}.tp i,.wb i{display:block;height:100%;border-radius:3px;background:var(--acc)}.wb i{background:#ff9f0a}
+.wk{display:grid;gap:14px;align-items:start}#train .wk .card{margin:0}summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:12px;min-height:44px}summary::-webkit-details-marker{display:none}summary>span{flex:1;min-width:0}summary b{display:block;font-size:18px;letter-spacing:-.01em}summary small{font-size:14px;color:var(--dim)}summary .i{color:var(--dim);transition:transform .2s}details[open] summary .i{transform:rotate(180deg)}.up{color:var(--green)}.dn,.bad{color:var(--red)}
+ol{margin:12px 0 0;padding-left:22px}li{margin:6px 0;padding-left:4px}li::marker{color:var(--dim);font-weight:600}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}.stats b{display:block;font-size:26px;letter-spacing:-.03em;font-variant-numeric:tabular-nums}.stats span{font-size:13px;color:var(--dim);display:block;line-height:1.25}
+.btn.alt{background:var(--card);color:var(--link);box-shadow:var(--sh)}
+.exh{display:flex;align-items:center;gap:14px;margin-bottom:14px}#dots{flex:1;display:flex;gap:5px}#dots i{flex:1;height:6px;border-radius:3px;background:var(--fill);transition:background .3s}#dots .on{background:var(--dim)}#dots .ok{background:#34c759}#dots .ko{background:#ff9f0a}
+.exg{display:grid;gap:16px;align-items:start}#tcard h2{display:flex;gap:10px;align-items:center}button:disabled{opacity:.4;cursor:default}
+.end{display:grid;justify-items:center;text-align:center;max-width:460px;margin:24px auto}.end .acts{width:100%}
+@media(min-width:760px){.exg{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}.wk{grid-template-columns:1fr 1fr}}
 [hidden]{display:none!important}@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style></head><body>
-<header><div><div class="t"><h1>Mes parties</h1><div id="status" role="status"></div></div><button id="gear" aria-label="Compte et réglages"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c1-4 4-6 7.5-6s6.5 2 7.5 6"/></svg></button></div></header>
+<header><div><div class="t"><h1 class="sr">Analyse de mes parties</h1><div role="tablist" id="views"><button role="tab" data-m="games" aria-selected="true">Parties</button><button role="tab" data-m="train" aria-selected="false" tabindex="-1">Entraînement</button></div><div id="status" role="status"></div></div><button id="gear" aria-label="Compte et réglages"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c1-4 4-6 7.5-6s6.5 2 7.5 6"/></svg></button></div></header>
 <main>
 <section id="games" aria-label="Parties récentes"><div id="list"></div></section>
-<section id="play"><div class="pl" id="top"></div><div id="bar"><i></i><b></b></div><div id="board"></div><div class="pl" id="bot"></div></section>
+<section id="play"><div class="pl" id="top"></div><div id="bar"><i></i><b></b></div><div id="board" class="board"></div><div class="pl" id="bot"></div></section>
 <section id="side"><div class="card" id="coach"></div>
 <div role="tablist" id="tabs"><button role="tab" id="t-sum" aria-controls="sum" aria-selected="true">Bilan</button><button role="tab" id="t-mv" aria-controls="mv" aria-selected="false">Coups</button><button role="tab" id="t-tips" aria-controls="tips" aria-selected="false">Conseils</button><button role="tab" id="t-prof" aria-controls="prof" aria-selected="false">Prof</button></div>
 <div class="card" role="tabpanel" aria-labelledby="t-sum" id="sum"><div class="acc" id="acc"></div><div id="prog"><i></i></div><svg id="graph" role="img" aria-label="Évolution de l'avantage"></svg><table id="counts"></table></div>
@@ -85,6 +98,7 @@ dialog label{display:block;font-size:14px;color:var(--dim);margin:0 0 6px 4px}di
 <div class="card" role="tabpanel" aria-labelledby="t-tips" id="tips" hidden></div>
 <div class="card" role="tabpanel" aria-labelledby="t-prof" id="prof" hidden><h2>Demande au prof</h2><p class="pv">Ta question s’ouvre dans Claude avec la position affichée et l’avis du moteur.</p><div id="chips"><button data-q="Pourquoi ce coup est-il bon ou mauvais ?">Pourquoi ce coup ?</button><button data-q="Quel était le bon plan dans cette position ?">Quel plan ?</button><button data-q="Que dois-je retenir de cette partie pour progresser ?">Que retenir ?</button></div><textarea id="q" aria-label="Ta question" placeholder="Et si j’avais joué Cf3 à la place ?"></textarea><a id="ask" class="btn" href="https://claude.ai/new" target="_blank" rel="noopener">Demander à Claude</a><p class="pv" id="asked" role="status"></p></div></section>
 </main>
+<section id="train" hidden aria-label="Entraînement"></section>
 <nav aria-label="Navigation dans la partie"><button data-n="flip" aria-label="Retourner l'échiquier"><svg class="i" viewBox="0 0 24 24"><path d="M7 20V4M3.5 7.5 7 4l3.5 3.5M17 4v16M13.5 16.5 17 20l3.5-3.5"/></svg></button><button data-n="first" aria-label="Début"><svg class="i" viewBox="0 0 24 24"><path d="M18 5l-8 7 8 7M6 5v14"/></svg></button><button data-n="prev" aria-label="Coup précédent"><svg class="i" viewBox="0 0 24 24"><path d="M15 4.5 7.5 12l7.5 7.5"/></svg></button><button data-n="play" aria-label="Lecture automatique"><svg class="i play" viewBox="0 0 24 24"><path fill="currentColor" d="M7 4.5v15l12-7.5z"/></svg><svg class="i pause" viewBox="0 0 24 24"><path stroke-width="4" d="M8 6v12M16 6v12"/></svg></button><button data-n="next" aria-label="Coup suivant"><svg class="i" viewBox="0 0 24 24"><path d="M9 4.5l7.5 7.5L9 19.5"/></svg></button><button data-n="last" aria-label="Fin"><svg class="i" viewBox="0 0 24 24"><path d="M6 5l8 7-8 7M18 5v14"/></svg></button></nav>
 <dialog id="set" aria-labelledby="sett"><div><div class="top"><h2 id="sett" tabindex="-1" autofocus style="outline:0">Réglages</h2><button id="close">OK</button></div>
 <form id="f"><div><label for="user">Pseudo Chess.com</label><input id="user" placeholder="Ton pseudo" autocomplete="off" autocapitalize="none" spellcheck="false"><p class="pv">À entrer une seule fois. Aucun mot de passe : tes parties sont publiques.</p></div><button class="go">Charger mes parties</button></form>
