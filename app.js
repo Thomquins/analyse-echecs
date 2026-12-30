@@ -3428,7 +3428,10 @@ mat:['#1f9e94','<rect x="11" y="4.300" width="2" height="5" rx=".8"/><rect x="9.
 manque:['#ec5f7a','<rect x="5.900" y="8.800" width="12.200" height="3" rx=".9"/><path d="M6.800 12.800h4.500v5.500H8a1.200 1.200 0 0 1-1.200-1.200zM12.700 12.800h4.500v4.300a1.200 1.200 0 0 1-1.200 1.200h-3.300z"/><path class="s" stroke-width="1.7" d="M12 8.300C9 8.300 8.300 5.500 9.800 5.300 11 5.200 12 7 12 8.300c0-1.300 1-3.100 2.200-3 1.500.2.800 3-2.200 3z"/>'],
 calcul:['#3b82e0','<path class="s" stroke-width="2.2" d="M12 17.800v-4.300M12 13.500 8 9.300M12 13.500l4-4.200M7.600 12V8.900h3.100M16.400 12V8.900h-3.100"/>']};
 Object.assign(DISC,{tactique:['#7d5fe0',DISC.blitz[1]],ouverture:['#a9825a',GLYPH.book],finale:['#1f9e94',DISC.games[1]],matSubi:['#b8433f',DISC.mat[1]],matRate:['#2fa84f',DISC.mat[1]],best:['#2fa84f',GLYPH.best]});
-document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'+Object.keys(GLYPH).map(k=>`<symbol id="i-${k}" viewBox="0 0 24 24">${GLYPH[k]}</symbol>`).join('')+Object.keys(DISC).map(k=>`<symbol id="d-${k}" viewBox="0 0 24 24">${DISC[k][1]}</symbol>`).join('')+'</defs></svg>');
+/* Recentrage optique, mesuré sur le dessin rendu : décalage x, y en unités sur 24 */
+const NUDGE={'i-tricky':[-.57,.13],'i-inaccuracy':[.72,.13],'i-excellent':[-.3,.1],'i-good':[-.1,-.2],'i-book':[0,-.25],'i-mistake':[-.1,.18],'i-blunder':[0,.18],'d-los':[-.3,0],'d-bullet':[.4,-.45],'d-test':[-1.1,0],'d-undo':[.2,.15],'d-retry':[0,.15],'d-prev':[.35,0],'d-next':[-.35,0],'d-chat':[0,-.2],'d-list':[-.3,0],'d-mat':[0,.35],'d-matSubi':[0,.35],'d-matRate':[0,.35],'d-manque':[0,.5],'d-calcul':[0,-1.2],'d-ouverture':[0,-.25]};
+const sym=(id,g)=>`<symbol id="${id}" viewBox="0 0 24 24">${NUDGE[id]?`<g transform="translate(${NUDGE[id]})">${g}</g>`:g}</symbol>`;
+document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'+Object.keys(GLYPH).map(k=>sym('i-'+k,GLYPH[k])).join('')+Object.keys(DISC).map(k=>sym('d-'+k,DISC[k][1])).join('')+'</defs></svg>');
 const disc=(k,l)=>`<em style="--c:${DISC[k][0]}"${l?` role="img" aria-label="${l}"`:''}><svg aria-hidden="true"><use href="#d-${k}"/></svg></em>`;
 const badge=c=>`<em style="--c:${CL[c][2]}"><svg aria-hidden="true"><use href="#i-${c}"/></svg></em>`;
 const fr=s=>s.replace(/[KQRBN]/g,c=>({K:'R',Q:'D',R:'T',B:'F',N:'C'})[c]);
@@ -3733,7 +3736,7 @@ function drawBoard(){
 /* Bulle du coach, la même dans la revue et à l'entraînement */
 const bubble=o=>`<div class="bub" role="status">${o.t?`<h2>${o.c?badge(o.c):''}<span>${o.t}</span>${o.pill?`<b class="pill">${o.pill}</b>`:''}</h2>`:''}${o.b||''}</div>`;
 /* Coup avec une petite pièce à la place de la lettre */
-const FIG={R:['K','Roi'],D:['Q','Dame'],T:['R','Tour'],F:['B','Fou'],C:['N','Cavalier']},fig=san=>{const t=esc(san),f=FIG[t[0]];return f?`<i class="fg ${f[0]}" role="img" aria-label="${f[1]} "></i>${t.slice(1)}`:t};
+const FIG={R:['K','Roi'],D:['Q','Dame'],T:['R','Tour'],F:['B','Fou'],C:['N','Cavalier']},fig=san=>{const t=esc(san),f=FIG[t[0]];return f?`<span class="fw"><i class="fg ${f[0]}" role="img" aria-label="${f[1]} "></i>${t.slice(1)}</span>`:t};
 document.head.insertAdjacentHTML('beforeend','<style>'+Object.values(FIG).map(([k])=>`.fg.${k}{-webkit-mask-image:url(${PIECES['b'+k]});mask-image:url(${PIECES['b'+k]})}`).join('')+'</style>');
 const nb=h=>h.replace(/ ([?!:;%»])/g,'\u00a0$1').replace(/« /g,'«\u00a0');
 /* Bulle trop longue sur téléphone : « Lire la suite » l'ouvre par-dessus l'échiquier */
@@ -3823,17 +3826,17 @@ function drawSum(){
   if(screen==='sum'){
     put($('sumc'),nb(bubble(ok?sumSay(g):{b:`<p>J’analyse ta partie : ${n} positions sur ${g.fens.length}. Tu peux déjà commencer.</p>`})));
     put($('acts'),bar([['start','Commencer la revue','',{go:1}]],'a'));$('acts').dataset.n='s';
-    const nm=k=>esc(g[k==='w'?'white':'black'].username),el=k=>ok&&elo(g,k),row=(l,a,c,b)=>`<tr><th scope="row">${l}</th><td>${a}</td><td>${c}</td><td>${b}</td></tr>`,P=ok?[phases(g,'w'),phases(g,'b')]:null;
+    const nm=k=>esc(g[k==='w'?'white':'black'].username),el=k=>ok&&elo(g,k),row=(l,a,c,b)=>`<tr><th scope="row"><span>${l}</span></th><td>${a}</td><td>${c}</td><td>${b}</td></tr>`,P=ok?[phases(g,'w'),phases(g,'b')]:null;
     const pw=k=>`<span class="nm">${nm(k)}</span>`;
-    put($('acc'),row('Joueurs',pw('w'),'',pw('b'))+row('Précision',`<b class="box">${ok?accuracy(g,'w'):'…'}</b>`,'',`<b class="box n">${ok?accuracy(g,'b'):'…'}</b>`));
+    put($('acc'),row('Joueurs',pw('w'),'',pw('b'))+row('Précision',`<b class="box"><i>${ok?accuracy(g,'w'):'…'}</i></b>`,'',`<b class="box n"><i>${ok?accuracy(g,'b'):'…'}</i></b>`));
     put($('counts'),Object.keys(CL).map(c=>{const q=k=>an.filter((m,i)=>m.c===c&&g.moves[i].color===k).length,x=v=>`<span style="--c:${CL[c][2]}">${v}</span>`;return row(CL[c][0],x(q('w')),badge(c),x(q('b')))}).join(''));
-    put($('rate'),row('Niveau de jeu',`<b class="box">${el('w')||'–'}</b>`,'',`<b class="box n">${el('b')||'–'}</b>`));
+    put($('rate'),row('Niveau de jeu',`<b class="box"><i>${el('w')||'–'}</i></b>`,'',`<b class="box n"><i>${el('b')||'–'}</i></b>`));
     put($('phase'),P?['Ouverture','Tactique','Stratégie','Finale'].map((l,i)=>row(l,P[0][i]?badge(P[0][i]):'–','',P[1][i]?badge(P[1][i]):'–')).join(''):'');$('adv').hidden=!ok;$('drill').hidden=!ok||!myErrors().length;
     $('prog').hidden=ok;$('prog').firstElementChild.style.width=100*n/g.fens.length+'%';
     const N=Math.max(1,g.fens.length-1),X=i=>i/N*100,pts=[];g.fens.forEach((f,i)=>{if(g.ev[i])pts.push([X(i),100-100*g.V[i]])});
     $('graph').setAttribute('viewBox','0 0 100 100');$('graph').setAttribute('preserveAspectRatio','none');
     $('graph').innerHTML=(pts.length?`<path fill="#f5f5f7" d="M0 100L${pts.map(p=>p.join(' ')).join('L')}L${pts.at(-1)[0]} 100Z"/>`:'')+'<path d="M0 50H100" stroke="#8e8e93" stroke-width="1.5" fill="none" vector-effect="non-scaling-stroke"/>'+
-      an.map((m,i)=>['mistake','blunder','miss','brilliant','great','tricky'].includes(m.c)?`<path d="M${pts[i+1][0]} ${pts[i+1][1]}h.001" stroke="${CL[m.c][2]}" stroke-width="9" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`:'').join('');
+      an.map((m,i)=>['mistake','blunder','miss','brilliant','great','tricky'].includes(m.c)?`<path d="M${Math.min(98.3,Math.max(1.7,pts[i+1][0]))} ${Math.min(93,Math.max(7,pts[i+1][1]))}h.001" stroke="${CL[m.c][2]}" stroke-width="9" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`:'').join('');
   }
   if(screen!=='rev')return;
   const key=['brilliant','great','tricky','miss','mistake','blunder','inaccuracy'],B=$('strip');let h='',num=+g.fens[0].split(' ')[5];
