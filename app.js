@@ -3916,7 +3916,7 @@ async function load(first){
     games=[...fresh,...games].sort((a,b)=>(b.end||0)-(a.end||0)).slice(0,30);
     if(fresh.length)keep();
     if(!games.length)say('Aucune partie trouvée pour ce pseudo.');
-    else say(`${who} · à jour à ${new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}`);
+    else{say(`Vérifié à ${new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})} · `);$('status').insertAdjacentHTML('beforeend','<button id="late">Partie manquante ?</button>')}
     if(fresh.length&&screen==='home')open(games[0]);else renderList();
     pump();
   }catch(e){say(e.status===404?"Chess.com ne connaît pas ce pseudo.":e.status===429?'Chess.com demande de ralentir. Nouvel essai dans une minute.':'Chess.com ne répond pas (connexion coupée, ou accès refusé par sa protection anti-robots). Nouvel essai dans une minute.',true)}
@@ -3925,6 +3925,7 @@ async function load(first){
 
 /* ---------- commandes ---------- */
 $('f').onsubmit=e=>{e.preventDefault();const u=$('user').value.trim().replace(/^.*\/member\//,'').replace(/^@/,'');if(!u)return;user=u;$('user').value=u;$('user').blur();$('set').close();store.set('user',u);games=[];recall();load(true)};
+$('status').onclick=e=>{if(e.target.id==='late'){$('set').showModal();$('pgnbox').scrollIntoView({block:'start'})}};
 $('refresh').onclick=()=>{$('set').close();load(!games.length)};
 $('pgn').oninput=()=>$('pgn').setCustomValidity('');
 $('gear').onclick=()=>$('set').showModal();$('close').onclick=()=>$('set').close();$('set').onclick=e=>{if(e.target===$('set'))$('set').close()};
