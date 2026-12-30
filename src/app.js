@@ -546,7 +546,7 @@ const tab=id=>{for(const t of $('tabs').children){const on=t.id===id;t.setAttrib
 $('tabs').onclick=e=>{const t=e.target.closest('[role=tab]');if(t)tab(t.id)};
 $('tabs').onkeydown=e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(!d)return;e.stopPropagation();const L=[...$('tabs').children],t=L[(L.indexOf(document.activeElement)+d+3)%3];tab(t.id);t.focus()};
 $('lvl').onchange=e=>{T=null;level=+e.target.value;ex=sel=null;store.set('lvl',level);for(const g of games.concat(cur||[]))if(g.fens){g.ev=store.get('ev:'+level+':'+g.id)||[];g.an=null}render();pump()};
-$('paste').onclick=()=>{const p=$('pgn').value.trim();if(!p)return;let h=0;for(const c of p)h=(h*31+c.charCodeAt(0))|0;const g={id:'pgn'+h,pgn:p,tc:'PGN'};try{parse(g);if(!g.moves.length)throw 0}catch{$('pgn').setCustomValidity('Ce PGN est illisible.');$('pgn').reportValidity();return}games=[g,...games.filter(x=>x.id!==g.id)];$('set').close();open(g);show('sum')};
+$('paste').onclick=()=>{const p=$('pgn').value.trim();if(!p)return;let h=0;for(const c of p)h=(h*31+c.charCodeAt(0))|0;const g={id:'pgn'+h,pgn:p,tc:'PGN'};try{parse(g);if(!g.moves.length)throw 0}catch{$('pgn').setCustomValidity(/^\S*(https?:|chess\.com)\S*$/.test(p)?'C’est un lien. Il me faut le texte de la partie (PGN), avec les coups.':'Ce PGN est illisible.');$('pgn').reportValidity();return}games=[g,...games.filter(x=>x.id!==g.id)];$('set').close();open(g);show('sum')};
 $('list').onclick=e=>{const b=e.target.closest('[data-g]');const g=b&&games[b.dataset.g];if(g){open(g);if(!g.bad)show('sum')}};
 $('hero').onclick=e=>{const h=e.target.dataset.h;if(h==='set')$('set').showModal();if(h==='last'){open(games[0]);if(!games[0].bad)show('sum')}};
 $('bk').onclick=()=>history.back();
